@@ -10,7 +10,8 @@ interface Props {
   /** 최근 /status 폴링 실패 여부 — status는 마지막 성공값 */
   isStale: boolean;
   lastOkAt: number | null;
-  markets: MarketDayStatus[];
+  /** null이면 시장 상태를 못 받은 것 — 값을 "—"로 보여준다 */
+  markets: MarketDayStatus[] | null;
   streamConnected: boolean;
   onAction: () => void;
 }
@@ -59,7 +60,13 @@ export function AppHeader({
         </nav>
 
         <dl className="num ml-auto hidden items-center gap-x-4 text-xs xl:flex">
-          {markets.map((m) => (
+          {markets === null && (
+            <div className="flex items-center gap-1.5">
+              <dt className="text-muted">시장</dt>
+              <dd className="text-muted">—</dd>
+            </div>
+          )}
+          {markets?.map((m) => (
             <div key={m.market} className="flex items-center gap-1.5">
               <dt className="text-muted">{m.market}</dt>
               {m.is_stale ? (

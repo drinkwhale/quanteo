@@ -89,7 +89,7 @@ export default function App() {
         status={status}
         isStale={statusStale}
         lastOkAt={statusOkAt}
-        markets={marketStatus?.markets ?? []}
+        markets={marketStatus?.markets ?? null}
         streamConnected={connected}
         onAction={refetchStatus}
       />

@@ -62,12 +62,15 @@ export function MarketStocksTable({
       {error && <p className="state-err">주도주 조회 실패 — {error}</p>}
 
       {stocks.length === 0 ? (
+        // 에러가 있으면 "데이터 없음"을 같이 띄우지 않는다.
         // 폴링마다 isLoading이 켜지므로, 이미 표가 있으면 로딩 문구로 덮지 않는다(깜빡임 방지)
-        <p className="state-msg">
-          {isLoading
-            ? "주도주 불러오는 중…"
-            : "수집된 시장 데이터가 없습니다. 스크리너가 한 번 돌면 채워집니다."}
-        </p>
+        !error && (
+          <p className="state-msg">
+            {isLoading
+              ? "주도주 불러오는 중…"
+              : "수집된 시장 데이터가 없습니다. 스크리너가 한 번 돌면 채워집니다."}
+          </p>
+        )
       ) : (
         <table className="tbl">
           <thead>

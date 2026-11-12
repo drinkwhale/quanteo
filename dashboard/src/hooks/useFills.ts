@@ -13,15 +13,11 @@ export function useFills(intervalMs = 10000) {
       .then((res) => {
         setFills(res.items);
         setTotal(res.total);
+        setError(null);
       })
-      .catch((e: unknown) => {
-        // 브로커 없을 때(503)는 조용히 처리
-        if (e instanceof Error && e.message.includes("503")) {
-          setError(null);
-        } else {
-          setError(e instanceof Error ? e.message : String(e));
-        }
-      });
+      .catch((e: unknown) =>
+        setError(e instanceof Error ? e.message : String(e)),
+      );
   }, []);
 
   useEffect(() => {

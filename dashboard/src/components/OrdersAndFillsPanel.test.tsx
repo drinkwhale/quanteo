@@ -105,4 +105,75 @@ describe("OrdersAndFillsPanel", () => {
     expect(screen.getByText(/500 Internal Server Error/)).toBeInTheDocument();
     expect(screen.queryByText(/미체결 주문이 없습니다/)).toBeNull();
   });
+
+  it("취소 실패는 '주문 취소 실패'로 role=alert에 뜨고 '주문 조회 실패'로는 뜨지 않는다", async () => {
+    vi.mocked(api.cancelOrder).mockRejectedValue(new Error("400 이미 체결됨"));
+    const user = userEvent.setup();
+    renderPanel({ orders: [order({})] });
+
+    await user.click(screen.getByRole("button", { name: "주문 취소" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("주문 취소 실패 — 400 이미 체결됨");
+    expect(screen.queryByText(/주문 조회 실패/)).toBeNull();
+  });
+
+  it("조회 에러와 취소 실패가 둘 다 있으면 둘 다 보인다", async () => {
+    vi.mocked(api.cancelOrder).mockRejectedValue(new Error("400 이미 체결됨"));
+    const user = userEvent.setup();
+    renderPanel({ orders: [order({})], ordersError: "500 down" });
+
+    await user.click(screen.getByRole("button", { name: "주문 취소" }));
+
+    await screen.findByText(/주문 취소 실패 — 400 이미 체결됨/);
+    expect(screen.getByText(/주문 조회 실패 — 500 down/)).toBeInTheDocument();
+  });
+
+  it("취소 실패 후 체결내역 탭으로 옮겨도 취소 실패 문구가 보인다", async () => {
+    vi.mocked(api.cancelOrder).mockRejectedValue(new Error("400 이미 체결됨"));
+    const user = userEvent.setup();
+    renderPanel({ orders: [order({})] });
+
+    await user.click(screen.getByRole("button", { name: "주문 취소" }));
+    await screen.findByText(/주문 취소 실패/);
+    await user.click(screen.getByRole("button", { name: /체결내역/ }));
+
+    expect(
+      screen.getByText(/주문 취소 실패 — 400 이미 체결됨/),
+    ).toBeInTheDocument();
+  });
+
+  it("새로고침을 누르면 취소 실패 문구가 지워진다", async () => {
+    vi.mocked(api.cancelOrder).mockRejectedValue(new Error("400 이미 체결됨"));
+    const user = userEvent.setup();
+    renderPanel({ orders: [order({})] });
+
+    await user.click(screen.getByRole("button", { name: "주문 취소" }));
+    await screen.findByText(/주문 취소 실패/);
+    await user.click(
+      screen.getByRole("button", { name: "주문·체결 새로고침" }),
+    );
+
+    expect(screen.queryByText(/주문 취소 실패/)).toBeNull();
+  });
+
+  it("부분체결 주문에도 '주문 취소' 버튼이 있다", () => {
+    renderPanel({ orders: [order({ status: "partial" })] });
+
+    expect(
+      screen.getByRole("button", { name: "주문 취소" }),
+    ).toBeInTheDocument();
+  });
+
+  it("매수 행은 text-up, 매도 행은 text-down 클래스를 갖는다", () => {
+    renderPanel({
+      orders: [
+        order({ client_order_id: "buy", side: "BUY" }),
+        order({ client_order_id: "sell", side: "SELL" }),
+      ],
+    });
+
+    expect(screen.getByText("매수")).toHaveClass("text-up");
+    expect(screen.getByText("매도")).toHaveClass("text-down");
+  });
 });

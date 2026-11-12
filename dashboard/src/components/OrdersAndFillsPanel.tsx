@@ -100,8 +100,13 @@ export function OrdersAndFillsPanel({
     return result;
   }, [orders]);
 
-  const errorMessage =
-    tab === "fills" ? fillsError : (actionError ?? ordersError);
+  // 취소 실패는 조회 에러와 별개라 탭과 무관하게 따로 보여준다
+  const errorMessage = tab === "fills" ? fillsError : ordersError;
+
+  function handleRefresh() {
+    setActionError(null);
+    onRefetch?.();
+  }
   const visibleOrders = tab === "fills" ? [] : grouped[tab];
 
   return (
@@ -122,7 +127,7 @@ export function OrdersAndFillsPanel({
           />
           <button
             type="button"
-            onClick={onRefetch}
+            onClick={handleRefresh}
             className="btn btn-icon h-7 w-7"
             title="새로고침"
             aria-label="주문·체결 새로고침"
@@ -132,6 +137,11 @@ export function OrdersAndFillsPanel({
         </>
       }
     >
+      {actionError && (
+        <p role="alert" className="state-err">
+          주문 취소 실패 — {actionError}
+        </p>
+      )}
       {errorMessage && (
         <p className="state-err">
           {tab === "fills" ? "체결 조회 실패" : "주문 조회 실패"} —{" "}

@@ -13,6 +13,7 @@ export function usePositions(intervalMs = 5000) {
       .then((res) => {
         setPositions(res.items);
         setTotal(res.total);
+        setError(null);
       })
       .catch((e: unknown) =>
         setError(e instanceof Error ? e.message : String(e)),
