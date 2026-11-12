@@ -82,6 +82,11 @@ export function OrdersAndFillsPanel({
     }
   }
 
+  function handleRefresh() {
+    setActionError(null);
+    onRefetch?.();
+  }
+
   const grouped = useMemo(() => {
     const result: Record<Exclude<Tab, "fills">, OrderItem[]> = {
       open: [],
@@ -103,10 +108,6 @@ export function OrdersAndFillsPanel({
   // 취소 실패는 조회 에러와 별개라 탭과 무관하게 따로 보여준다
   const errorMessage = tab === "fills" ? fillsError : ordersError;
 
-  function handleRefresh() {
-    setActionError(null);
-    onRefetch?.();
-  }
   const visibleOrders = tab === "fills" ? [] : grouped[tab];
 
   return (

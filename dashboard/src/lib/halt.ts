@@ -1,25 +1,19 @@
 import type { BotStatus } from "../api/types";
 
-export type HaltLevel = BotStatus["halt_level"];
-export type Tone = "live" | "warn" | "danger";
+type HaltLevel = BotStatus["halt_level"];
+type Tone = "live" | "warn" | "danger";
 
 /** Tailwind가 클래스를 정적으로 수집할 수 있도록 톤별 클래스는 전부 풀어서 적는다. */
-export const TONE_CLASS: Record<
-  Tone,
-  { text: string; dot: string; pill: string }
-> = {
+export const TONE_CLASS: Record<Tone, { dot: string; pill: string }> = {
   live: {
-    text: "text-live",
     dot: "bg-live",
     pill: "border-live/40 bg-live/10 text-live",
   },
   warn: {
-    text: "text-warn",
     dot: "bg-warn",
     pill: "border-warn/40 bg-warn/10 text-warn",
   },
   danger: {
-    text: "text-danger",
     dot: "bg-danger",
     pill: "border-danger/50 bg-danger/10 text-danger",
   },

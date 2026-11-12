@@ -8,8 +8,8 @@ interface Props {
 
 /**
  * 주요 지수·환율 띠 — 코스피·코스닥·나스닥·달러/원·엔/원.
- * Toss Open API에는 지수·해외환율 엔드포인트가 없어 외부 소스(Yahoo Finance)에서
- * 가져온다(core/marketdata/index_quotes.py) — 참고용 데이터라 30초 지연은 문제되지 않는다.
+ * Toss Open API에는 지수 엔드포인트가 없고 환율도 USD/KRW만 있어(엔/원은 없음),
+ * 이 띠는 전부 외부 소스(Yahoo Finance)에서 가져온다(core/marketdata/index_quotes.py) — 참고용 데이터라 30초 지연은 문제되지 않는다.
  * 시장 맥락은 "흘끗" 보는 정보라 패널을 차지하지 않고 한 줄 띠로만 둔다.
  */
 export function IndicesStrip({ indices, error }: Props) {

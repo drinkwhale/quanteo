@@ -53,6 +53,7 @@ describe("usePoll", () => {
     expect(result.current).toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+
   it("fetcher가 바뀐 뒤 도착한 이전 fetcher의 응답은 버린다", async () => {
     let resolveA!: (v: string) => void;
     const fetcherA = vi.fn(() => new Promise<string>((r) => (resolveA = r)));

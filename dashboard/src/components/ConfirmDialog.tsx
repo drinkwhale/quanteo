@@ -19,7 +19,7 @@ const CONFIRM_CLASS: Record<ConfirmVariant, string> = {
 };
 
 /**
- * 접근 가능한 확인 모달. window.confirm() 대체 (T087)
+ * 접근 가능한 확인 모달.
  * native <dialog> 기반 — 별도 포털/z-index 관리 불필요, 브라우저가 top-layer로 렌더링.
  */
 export function ConfirmDialog({

@@ -27,7 +27,7 @@ export interface PositionList {
 
 // core/api/routes/orders.py의 _VALID_STATUSES와 1:1 대응 — "open"은 Toss
 // list_orders(status="OPEN") 조회 파라미터일 뿐 실제 주문 상태값이 아니므로
-// 여기 포함하지 않는다. 이 유니온에 값을 추가하면 OrdersTable.tsx의
+// 여기 포함하지 않는다. 이 유니온에 값을 추가하면 OrdersAndFillsPanel.tsx의
 // Record<OrderStatus, ...> 매핑들이 컴파일 에러로 누락을 잡아준다.
 export type OrderStatus =
   "pending" | "submitted" | "partial" | "filled" | "cancelled" | "rejected";
@@ -96,7 +96,7 @@ export interface MarketStatus {
 
 // Risk Manager 스냅샷 — buying_power는 브로커 조회 실패 시 null (Decimal이라 문자열로 온다)
 export interface RiskMetrics {
-  halt_level: string;
+  halt_level: BotStatus["halt_level"];
   daily_order_count: number;
   buying_power: number | string | null;
   buying_power_currency: string | null;

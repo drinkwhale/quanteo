@@ -165,19 +165,19 @@ const CCI_SIGNAL: Record<
   CciTimeframe["signal"],
   { label: string; cls: string }
 > = {
-  buy: { label: "매수", cls: "text-up" },
-  sell: { label: "매도", cls: "text-down" },
-  neutral: { label: "중립", cls: "text-muted" },
+  buy: { label: "매수", cls: sideClass("BUY") },
+  sell: { label: "매도", cls: sideClass("SELL") },
+  neutral: { label: "중립", cls: sideClass(null) },
 };
 
 const RELIABILITY_MAX = 8;
 
 /** 점수 구간 → 판정. 매수 쪽은 시세 축 up, 매도 쪽은 down. */
 function reliabilityVerdict(score: number): { label: string; cls: string } {
-  if (score >= 7) return { label: "적극매수", cls: "text-up" };
-  if (score >= 4) return { label: "소극매수", cls: "text-up" };
+  if (score >= 7) return { label: "적극매수", cls: sideClass("BUY") };
+  if (score >= 4) return { label: "소극매수", cls: sideClass("BUY") };
   if (score >= 0) return { label: "관망", cls: "text-dim" };
-  return { label: "매도검토", cls: "text-down" };
+  return { label: "매도검토", cls: sideClass("SELL") };
 }
 
 function SignalPanel({
@@ -433,6 +433,7 @@ function BacktestPanel() {
         {
           label: "최대 낙폭 (MDD)",
           value: `-${Math.abs(result.mdd * 100).toFixed(1)}%`,
+          // MDD는 정의상 항상 손실이라 부호와 무관하게 고정 의미(손실=down)다
           cls: "text-down",
         },
         {

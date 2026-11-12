@@ -2,6 +2,8 @@
  * 백엔드가 Decimal 필드를 JSON 문자열로 직렬화하는 경우가 있어(TS 타입은 number로 선언되어 있어도),
  * 항상 Number()로 강제 변환한 뒤 포맷한다. 그렇지 않으면 `0 + "2895.0"` 같은 문자열 이어붙이기가
  * 조용히 발생해 화면에 숫자가 깨져 보인다.
+ * 변환에 실패하면(유한한 수가 아니면) 0을 돌려준다 — 그래서 못 받은 값(null)은 호출 전에 걸러 "—"로 보여줘야 한다.
+ * 그렇지 않으면 못 받은 값이 0으로 보인다.
  */
 export function toNumber(n: number | string): number {
   const parsed = typeof n === "number" ? n : Number(n);
@@ -69,7 +71,7 @@ export function fmtStamp(iso: string): string {
   return `${pad2(d.getMonth() + 1)}.${pad2(d.getDate())} ${fmtClock(d)}`;
 }
 
-/** 국내 종목코드는 숫자로 시작하는 6자리, 해외 티커는 영문 — market 필드가 없는 응답용 추정. */
+/** 국내 종목코드는 숫자로 시작하면 국내, 아니면 해외 티커로 본다 — market 필드가 없는 응답용 추정. */
 export function marketOf(symbol: string): "domestic" | "overseas" {
   return /^\d/.test(symbol) ? "domestic" : "overseas";
 }
