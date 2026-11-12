@@ -55,6 +55,6 @@ export const HALT_META: Record<
   kill: {
     label: "킬 발동",
     tone: "danger",
-    desc: "모든 신규 주문을 차단합니다. 손절 주문만 나갑니다.",
+    desc: "신규 매수를 모두 차단합니다. 매도 주문(손절·청산)은 계속 나갑니다.",
   },
 };

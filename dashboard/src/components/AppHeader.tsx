@@ -7,6 +7,9 @@ import { BotControls } from "./BotControls";
 interface Props {
   view: ViewId;
   status: BotStatus | null;
+  /** 최근 /status 폴링 실패 여부 — status는 마지막 성공값 */
+  isStale: boolean;
+  lastOkAt: number | null;
   markets: MarketDayStatus[];
   streamConnected: boolean;
   onAction: () => void;
@@ -19,6 +22,8 @@ interface Props {
 export function AppHeader({
   view,
   status,
+  isStale,
+  lastOkAt,
   markets,
   streamConnected,
   onAction,
@@ -115,7 +120,12 @@ export function AppHeader({
               {isProd ? "실전" : "모의"}
             </span>
           )}
-          <BotControls status={status} onAction={onAction} />
+          <BotControls
+            status={status}
+            isStale={isStale}
+            lastOkAt={lastOkAt}
+            onAction={onAction}
+          />
         </div>
       </div>
     </header>

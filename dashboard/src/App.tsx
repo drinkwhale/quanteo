@@ -36,7 +36,12 @@ function readView(): ViewId {
 export default function App() {
   const view = useSyncExternalStore(subscribeHash, readView);
 
-  const { status, refetch: refetchStatus } = useStatus(3000);
+  const {
+    status,
+    isStale: statusStale,
+    lastOkAt: statusOkAt,
+    refetch: refetchStatus,
+  } = useStatus(3000);
   const { positions } = usePositions(5000);
   const {
     balance,
@@ -82,6 +87,8 @@ export default function App() {
       <AppHeader
         view={view}
         status={status}
+        isStale={statusStale}
+        lastOkAt={statusOkAt}
         markets={marketStatus?.markets ?? []}
         streamConnected={connected}
         onAction={refetchStatus}

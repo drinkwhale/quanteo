@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { ApiResponse, BotStatus } from "../api/types";
 import { HALT_META, TONE_CLASS } from "../lib/halt";
+import { fmtClock } from "../lib/format";
 import { cn } from "../lib/utils";
 import { ConfirmDialog } from "./ConfirmDialog";
 
@@ -36,7 +37,7 @@ const ACTION: Record<
   kill: {
     title: "킬스위치 활성화",
     message:
-      "모든 신규 주문을 즉시 차단합니다. 손절 주문만 허용됩니다.\n다시 가동하려면 직접 재개해야 합니다.",
+      "모든 신규 매수를 즉시 차단합니다. 매도 주문(손절·청산)은 계속 나갑니다.\n다시 가동하려면 직접 재개해야 합니다.",
     confirmLabel: "킬스위치 활성화",
     variant: "danger",
     run: api.kill,
@@ -47,6 +48,9 @@ const FEEDBACK_TTL_MS = 6_000;
 
 interface Props {
   status: BotStatus | null;
+  /** 최근 /status 폴링이 실패 — status를 믿을 수 없다 */
+  isStale?: boolean;
+  lastOkAt?: number | null;
   /** 조작이 끝난 직후 상태를 즉시 다시 읽기 위한 콜백 */
   onAction: () => void;
 }
@@ -55,7 +59,12 @@ interface Props {
  * 봇 제어의 유일한 진입점 — 헤더에 고정돼 어느 화면에서든 한 번에 닿는다.
  * 같은 버튼을 여러 화면에 복제하지 않는다(위치가 둘이면 상태도 둘이 된다).
  */
-export function BotControls({ status, onAction }: Props) {
+export function BotControls({
+  status,
+  isStale = false,
+  lastOkAt = null,
+  onAction,
+}: Props) {
   const [pending, setPending] = useState<Action | null>(null);
   const [running, setRunning] = useState<Action | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(
@@ -91,7 +100,13 @@ export function BotControls({ status, onAction }: Props) {
   }
 
   const halt = status?.halt_level;
-  const meta = halt ? HALT_META[halt] : null;
+  // 폴링이 끊기면 마지막 값이 사실과 다를 수 있어 라벨을 숨긴다
+  const meta = halt && !isStale ? HALT_META[halt] : null;
+  const staleTone = TONE_CLASS.warn;
+  const lastOkLabel =
+    isStale && lastOkAt !== null
+      ? `마지막 확인 ${fmtClock(new Date(lastOkAt))}`
+      : null;
   const isStopped = halt === "pause" || halt === "kill";
   const toggle: Action = isStopped ? "resume" : "pause";
   const isBusy = running !== null;
@@ -100,26 +115,45 @@ export function BotControls({ status, onAction }: Props) {
   return (
     <div className="relative flex items-center gap-2">
       <span
+        title={lastOkLabel ?? undefined}
         className={cn(
           "inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-md border px-2.5 text-xs font-semibold",
-          meta ? TONE_CLASS[meta.tone].pill : "border-line text-muted",
+          isStale
+            ? staleTone.pill
+            : meta
+              ? TONE_CLASS[meta.tone].pill
+              : "border-line text-muted",
         )}
       >
         <span
           aria-hidden="true"
           className={cn(
             "h-1.5 w-1.5 rounded-full",
-            meta ? TONE_CLASS[meta.tone].dot : "bg-muted",
-            halt === "none" && "animate-pulse",
+            isStale
+              ? staleTone.dot
+              : meta
+                ? TONE_CLASS[meta.tone].dot
+                : "bg-muted",
+            halt === "none" && !isStale && "animate-pulse",
           )}
         />
-        {meta?.label ?? "연결 중…"}
+        {isStale ? "상태 확인 불가" : (meta?.label ?? "연결 중…")}
       </span>
+      {lastOkLabel && (
+        <span className="num hidden whitespace-nowrap text-2xs text-muted xl:inline">
+          {lastOkLabel}
+        </span>
+      )}
 
       <button
         type="button"
         onClick={() => setPending(toggle)}
-        disabled={!status || isBusy}
+        disabled={!status || isStale || isBusy}
+        title={
+          isStale
+            ? "상태를 확인할 수 없어 일시정지/재개를 할 수 없습니다"
+            : undefined
+        }
         className={cn("btn", toggle === "resume" ? "btn-live" : "btn-warn")}
       >
         {toggle === "resume" ? (
@@ -140,7 +174,7 @@ export function BotControls({ status, onAction }: Props) {
       <button
         type="button"
         onClick={() => setPending("kill")}
-        disabled={!status || halt === "kill" || isBusy}
+        disabled={(!status && !isStale) || halt === "kill" || isBusy}
         className="btn btn-danger"
       >
         <OctagonX aria-hidden="true" className="h-3.5 w-3.5" />
@@ -170,7 +204,9 @@ export function BotControls({ status, onAction }: Props) {
           dialog
             ? status?.env === "prod"
               ? `${dialog.message}\n\n실전투자 환경입니다. 실제 계좌에 바로 반영됩니다.`
-              : dialog.message
+              : status
+                ? dialog.message
+                : `${dialog.message}\n\n환경을 확인하지 못했습니다. 실전 계좌일 수 있습니다.`
             : ""
         }
         confirmLabel={dialog?.confirmLabel ?? ""}

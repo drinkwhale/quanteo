@@ -108,4 +108,48 @@ describe("BotControls", () => {
     );
     expect(onAction).not.toHaveBeenCalled();
   });
+
+  it("킬 다이얼로그는 매도 주문이 계속 나간다고 안내한다", async () => {
+    const user = userEvent.setup();
+    render(<BotControls status={RUNNING} onAction={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "킬스위치" }));
+
+    const dialog = document.querySelector("dialog") as HTMLDialogElement;
+    expect(dialog).toHaveTextContent("매도 주문(손절·청산)은 계속 나갑니다");
+  });
+
+  describe("상태 조회가 실패한 경우(isStale)", () => {
+    it("라벨 대신 '상태 확인 불가'를 보이고 토글은 막고 킬은 열어 둔다", () => {
+      render(
+        <BotControls
+          status={RUNNING}
+          isStale
+          lastOkAt={new Date(2026, 10, 12, 9, 5, 3).getTime()}
+          onAction={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByText("상태 확인 불가")).toBeInTheDocument();
+      expect(screen.queryByText("가동 중")).toBeNull();
+      expect(screen.getByText("마지막 확인 09:05:03")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "일시정지" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "킬스위치" })).toBeEnabled();
+    });
+
+    it("status가 null이어도 킬 다이얼로그에 환경 미확인 경고가 뜬다", async () => {
+      const user = userEvent.setup();
+      render(<BotControls status={null} isStale onAction={vi.fn()} />);
+
+      expect(screen.getByText("상태 확인 불가")).toBeInTheDocument();
+      expect(screen.queryByText("연결 중…")).toBeNull();
+
+      await user.click(screen.getByRole("button", { name: "킬스위치" }));
+
+      const dialog = document.querySelector("dialog") as HTMLDialogElement;
+      expect(dialog).toHaveTextContent(
+        "환경을 확인하지 못했습니다. 실전 계좌일 수 있습니다.",
+      );
+    });
+  });
 });
