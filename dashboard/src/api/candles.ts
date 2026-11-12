@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from "./client";
+
 /**
  * 캔들(OHLCV) 데이터 항목
  */
@@ -127,7 +129,7 @@ export async function getCandles(
   const url = `/api/candles?${params.toString()}`;
 
   try {
-    const response = await fetch(url);
+    const response = await fetchWithTimeout(url);
 
     if (!response.ok) {
       let details: unknown;

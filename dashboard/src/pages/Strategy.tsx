@@ -33,6 +33,12 @@ import {
   trendClass,
 } from "../lib/format";
 import { HALT_META, HALT_ORDER, TONE_CLASS } from "../lib/halt";
+import {
+  CCI_FRAMES,
+  parseCci,
+  parseReliability,
+  type CciTimeframe,
+} from "../lib/signals";
 import { cn } from "../lib/utils";
 
 // ============================================================================
@@ -155,21 +161,6 @@ function BotStatePanel({
 // 전략 신호 — CCI 멀티 타임프레임 + 신뢰도 스코어 + 최근 시그널
 // ============================================================================
 
-interface CciTimeframe {
-  key: string;
-  label: string;
-  value: number | null;
-  signal: "buy" | "sell" | "neutral";
-  cross: "golden" | "dead" | null;
-}
-
-const CCI_FRAMES = [
-  { key: "5m", label: "5분" },
-  { key: "15m", label: "15분" },
-  { key: "1h", label: "1시간" },
-  { key: "1d", label: "일봉" },
-] as const;
-
 const CCI_SIGNAL: Record<
   CciTimeframe["signal"],
   { label: string; cls: string }
@@ -179,24 +170,6 @@ const CCI_SIGNAL: Record<
   neutral: { label: "중립", cls: "text-muted" },
 };
 
-function parseCci(logs: LogEntry[]): CciTimeframe[] | null {
-  const snap = logs.find((l) => l.event_type === "cci_snapshot");
-  const p = snap?.payload as Record<string, unknown> | null | undefined;
-  if (!p) return null;
-
-  return CCI_FRAMES.map(({ key, label }) => {
-    const data = p[key] as
-      { value: number; signal: string; cross: string | null } | undefined;
-    return {
-      key,
-      label,
-      value: data?.value ?? null,
-      signal: (data?.signal as CciTimeframe["signal"]) ?? "neutral",
-      cross: (data?.cross as CciTimeframe["cross"]) ?? null,
-    };
-  });
-}
-
 const RELIABILITY_MAX = 8;
 
 /** 점수 구간 → 판정. 매수 쪽은 시세 축 up, 매도 쪽은 down. */
@@ -205,17 +178,6 @@ function reliabilityVerdict(score: number): { label: string; cls: string } {
   if (score >= 4) return { label: "소극매수", cls: "text-up" };
   if (score >= 0) return { label: "관망", cls: "text-dim" };
   return { label: "매도검토", cls: "text-down" };
-}
-
-function parseReliability(
-  logs: LogEntry[],
-): { score: number; breakdown: Record<string, boolean> } | null {
-  const snap = logs.find((l) => l.event_type === "reliability_score");
-  const p = snap?.payload as {
-    score: number;
-    breakdown: Record<string, boolean>;
-  } | null;
-  return p ? { score: p.score, breakdown: p.breakdown ?? {} } : null;
 }
 
 function SignalPanel({
@@ -318,25 +280,30 @@ function SignalPanel({
           </div>
           {reliability && Object.keys(reliability.breakdown).length > 0 ? (
             <ul className="mt-3 space-y-1 text-xs">
-              {Object.entries(reliability.breakdown).map(([key, passed]) => (
-                <li key={key} className="flex items-center gap-2">
-                  {passed ? (
-                    <Check
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5 text-ink"
-                    />
-                  ) : (
-                    <Minus
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5 text-muted"
-                    />
-                  )}
-                  <span className="sr-only">{passed ? "충족" : "미충족"}</span>
-                  <span className={passed ? "text-ink" : "text-muted"}>
-                    {key}
-                  </span>
-                </li>
-              ))}
+              {Object.entries(reliability.breakdown).map(([key, points]) => {
+                const passed = points > 0;
+                return (
+                  <li key={key} className="flex items-center gap-2">
+                    {passed ? (
+                      <Check
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 text-ink"
+                      />
+                    ) : (
+                      <Minus
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 text-muted"
+                      />
+                    )}
+                    <span className="sr-only">
+                      {passed ? "충족" : "미충족"}
+                    </span>
+                    <span className={passed ? "text-ink" : "text-muted"}>
+                      {key}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="mt-3 text-xs leading-relaxed text-muted">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { fetchWithTimeout } from "../api/client";
 
 export type MarketSort = "trading_value" | "volume" | "uptrend" | "downtrend";
 
@@ -34,7 +35,7 @@ export function useMarketStocks(
     setError(null);
 
     try {
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `/api/market-stocks?sort_by=${sort}&limit=10`,
       );
 

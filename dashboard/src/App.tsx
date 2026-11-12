@@ -2,6 +2,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { api } from "./api/client";
 import { AccountSummary } from "./components/AccountSummary";
 import { AppHeader } from "./components/AppHeader";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { IndicesStrip } from "./components/IndicesStrip";
 import { MarketStocksTable } from "./components/MarketStocksTable";
 import { OrdersAndFillsPanel } from "./components/OrdersAndFillsPanel";
@@ -97,66 +98,72 @@ export default function App() {
       <SignalToaster logs={logs} stockNames={stockNames} />
 
       <main className="min-h-0 flex-1 overflow-auto p-3">
-        {view === "desk" && (
-          // 좌: 내 돈(계좌·주문) / 우: 봇과 시장. xl(1280px) 이상에서는 한 화면에 고정되고
-          // 각 패널이 안에서 스크롤된다. 그 아래에선 세로로 쌓여 페이지가 스크롤된다.
-          <div className="grid grid-cols-1 gap-3 xl:h-full xl:min-h-[640px] xl:grid-cols-[minmax(0,1fr)_minmax(360px,30%)]">
-            <div className="flex min-h-0 flex-col gap-3">
-              <AccountSummary
-                balance={balance}
-                error={balanceError}
-                lastUpdated={balanceUpdatedAt}
-                buyingPower={risk?.buying_power}
-                className="max-xl:max-h-[560px] xl:flex-[5]"
-              />
-              <OrdersAndFillsPanel
-                orders={orders}
-                fills={fills}
-                ordersError={ordError}
-                fillsError={fillError}
-                fillsTotal={fillTotal}
-                onRefetch={refetchOrders}
-                stockNames={stockNames}
-                className="max-xl:max-h-[420px] xl:flex-[2]"
-              />
+        {/* 뷰가 죽어도 헤더(킬 버튼)는 살아 있게 경계는 <main> 안쪽만 감싼다. key로 화면 전환 시 초기화 */}
+        <ErrorBoundary
+          key={view}
+          label={VIEWS.find((v) => v.id === view)?.label}
+        >
+          {view === "desk" && (
+            // 좌: 내 돈(계좌·주문) / 우: 봇과 시장. xl(1280px) 이상에서는 한 화면에 고정되고
+            // 각 패널이 안에서 스크롤된다. 그 아래에선 세로로 쌓여 페이지가 스크롤된다.
+            <div className="grid grid-cols-1 gap-3 xl:h-full xl:min-h-[640px] xl:grid-cols-[minmax(0,1fr)_minmax(360px,30%)]">
+              <div className="flex min-h-0 flex-col gap-3">
+                <AccountSummary
+                  balance={balance}
+                  error={balanceError}
+                  lastUpdated={balanceUpdatedAt}
+                  buyingPower={risk?.buying_power}
+                  className="max-xl:max-h-[560px] xl:flex-[5]"
+                />
+                <OrdersAndFillsPanel
+                  orders={orders}
+                  fills={fills}
+                  ordersError={ordError}
+                  fillsError={fillError}
+                  fillsTotal={fillTotal}
+                  onRefetch={refetchOrders}
+                  stockNames={stockNames}
+                  className="max-xl:max-h-[420px] xl:flex-[2]"
+                />
+              </div>
+              <div className="flex min-h-0 flex-col gap-3">
+                <StreamLog
+                  logs={logs}
+                  connected={connected}
+                  stockNames={stockNames}
+                  dailyOrderCount={risk?.daily_order_count}
+                  className="max-xl:max-h-[360px] xl:flex-[2]"
+                />
+                <MarketStocksTable
+                  stocks={marketStocks}
+                  sortBy={marketSortBy}
+                  onSortChange={setMarketSortBy}
+                  error={marketError}
+                  isLoading={marketLoading}
+                  lastUpdated={marketUpdatedAt}
+                  stockNames={stockNames}
+                  className="max-xl:max-h-[480px] xl:flex-[3]"
+                />
+              </div>
             </div>
-            <div className="flex min-h-0 flex-col gap-3">
-              <StreamLog
-                logs={logs}
-                connected={connected}
-                stockNames={stockNames}
-                dailyOrderCount={risk?.daily_order_count}
-                className="max-xl:max-h-[360px] xl:flex-[2]"
-              />
-              <MarketStocksTable
-                stocks={marketStocks}
-                sortBy={marketSortBy}
-                onSortChange={setMarketSortBy}
-                error={marketError}
-                isLoading={marketLoading}
-                lastUpdated={marketUpdatedAt}
-                stockNames={stockNames}
-                className="max-xl:max-h-[480px] xl:flex-[3]"
-              />
-            </div>
-          </div>
-        )}
+          )}
 
-        {view === "chart" && (
-          <StockDetail recentSymbols={mySymbols} stockNames={stockNames} />
-        )}
+          {view === "chart" && (
+            <StockDetail recentSymbols={mySymbols} stockNames={stockNames} />
+          )}
 
-        {view === "bot" && (
-          <StrategyPage
-            status={status}
-            risk={risk}
-            logs={logs}
-            connected={connected}
-            stockNames={stockNames}
-          />
-        )}
+          {view === "bot" && (
+            <StrategyPage
+              status={status}
+              risk={risk}
+              logs={logs}
+              connected={connected}
+              stockNames={stockNames}
+            />
+          )}
 
-        {view === "watchlist" && <WatchlistPage />}
+          {view === "watchlist" && <WatchlistPage />}
+        </ErrorBoundary>
       </main>
     </div>
   );

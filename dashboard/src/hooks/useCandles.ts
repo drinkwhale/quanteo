@@ -3,10 +3,10 @@ import { CandleItem, getCandles } from "../api/candles";
 
 interface UseCandlesOptions {
   interval?: "1m" | "1d";
-  count?: number;
-  before?: string;
-  adjusted?: boolean;
 }
+
+// 결과가 없을 때 매번 새 []를 돌려주면 [candles]에 의존하는 차트가 렌더마다 다시 만들어진다
+const NO_CANDLES: CandleItem[] = [];
 
 interface CandleResult {
   key: string;
@@ -22,17 +22,15 @@ export function useCandles(
   symbol: string | null,
   options: UseCandlesOptions = {},
 ) {
-  const { interval = "1d", count = 100, before, adjusted = true } = options;
-  const key = symbol
-    ? [symbol, interval, count, before ?? "", adjusted].join("|")
-    : null;
+  const { interval = "1d" } = options;
+  const key = symbol ? `${symbol}|${interval}` : null;
   const [result, setResult] = useState<CandleResult | null>(null);
 
   useEffect(() => {
     if (!symbol || !key) return;
     let alive = true;
 
-    getCandles(symbol, interval, count, before, adjusted)
+    getCandles(symbol, interval)
       .then((response) => {
         if (alive) setResult({ key, candles: response.items, error: null });
       })
@@ -40,7 +38,7 @@ export function useCandles(
         if (!alive) return;
         setResult({
           key,
-          candles: [],
+          candles: NO_CANDLES,
           error: err instanceof Error ? err : new Error("알 수 없는 오류"),
         });
       });
@@ -48,12 +46,12 @@ export function useCandles(
     return () => {
       alive = false;
     };
-  }, [symbol, key, interval, count, before, adjusted]);
+  }, [symbol, key, interval]);
 
   const current = result?.key === key ? result : null;
 
   return {
-    candles: current?.candles ?? [],
+    candles: current?.candles ?? NO_CANDLES,
     isLoading: key !== null && current === null,
     error: current?.error ?? null,
   };

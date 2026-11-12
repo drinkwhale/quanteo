@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LogEntry } from "../hooks/useStream";
-import { fmtPrice, marketOf, SIDE_LABEL, stockLabel } from "../lib/format";
+import {
+  fmtPrice,
+  marketOf,
+  SIDE_LABEL,
+  sideClass,
+  stockLabel,
+} from "../lib/format";
 import { cn } from "../lib/utils";
 
 interface SignalToast {
@@ -84,12 +90,7 @@ export function SignalToaster({ logs, stockNames }: Props) {
           key={t.id}
           className="animate-[rise-in_0.2s_var(--ease-out)] rounded-lg border border-line-strong bg-raised px-4 py-3 shadow-xl shadow-black/50"
         >
-          <div
-            className={cn(
-              "text-sm font-bold",
-              t.side === "BUY" ? "text-up" : "text-down",
-            )}
-          >
+          <div className={cn("text-sm font-bold", sideClass(t.side))}>
             {SIDE_LABEL[t.side]} 시그널
           </div>
           <div className="num mt-0.5 text-data text-ink">

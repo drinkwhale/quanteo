@@ -87,7 +87,7 @@ export interface MarketDayStatus {
   open_time: string | null;
   close_time: string | null;
   // true면 캘린더 조회 실패 — is_open 값을 믿을 수 없다
-  is_stale?: boolean;
+  is_stale: boolean;
 }
 
 export interface MarketStatus {

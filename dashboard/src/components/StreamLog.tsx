@@ -4,6 +4,7 @@ import {
   fmtPrice,
   marketOf,
   SIDE_LABEL,
+  sideClass,
   stockLabel,
 } from "../lib/format";
 import { cn } from "../lib/utils";
@@ -35,16 +36,13 @@ function Payload({
     return <>{String(payload ?? "")}</>;
   }
   const p = payload as Record<string, unknown>;
-  if ((p.side === "BUY" || p.side === "SELL") && typeof p.symbol === "string") {
+  // 백엔드 order_submitted는 side를 소문자로, signal은 대문자로 보낸다
+  const side = typeof p.side === "string" ? p.side.toUpperCase() : null;
+  if ((side === "BUY" || side === "SELL") && typeof p.symbol === "string") {
     return (
       <>
-        <span
-          className={cn(
-            "font-semibold",
-            p.side === "BUY" ? "text-up" : "text-down",
-          )}
-        >
-          {SIDE_LABEL[p.side]}
+        <span className={cn("font-semibold", sideClass(side))}>
+          {SIDE_LABEL[side]}
         </span>{" "}
         <span className="text-ink">{stockLabel(p.symbol, names)}</span>
         {typeof p.price === "number" &&
