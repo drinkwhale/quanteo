@@ -119,6 +119,88 @@ describe("BotControls", () => {
     expect(dialog).toHaveTextContent("매도 주문(손절·청산)은 계속 나갑니다");
   });
 
+  async function confirmInDialog(
+    user: ReturnType<typeof userEvent.setup>,
+    label: string,
+  ) {
+    const dialog = document.querySelector("dialog") as HTMLDialogElement;
+    const confirm = Array.from(dialog.querySelectorAll("button")).find(
+      (b) => b.textContent === label,
+    ) as HTMLButtonElement;
+    await user.click(confirm);
+  }
+
+  it.each([
+    ["none", "일시정지", "pause"],
+    ["reduce", "일시정지", "pause"],
+    ["pause", "재개", "resume"],
+    ["kill", "재개", "resume"],
+  ] as const)(
+    "halt_level=%s 에서 토글을 확인하면 api.%3$s가 호출된다",
+    async (halt, label, method) => {
+      vi.mocked(api[method]).mockResolvedValue({ success: true, message: "" });
+      const user = userEvent.setup();
+
+      render(
+        <BotControls
+          status={{ ...RUNNING, halt_level: halt }}
+          onAction={vi.fn()}
+        />,
+      );
+      await user.click(screen.getByRole("button", { name: label }));
+      await confirmInDialog(user, label);
+
+      await waitFor(() => expect(api[method]).toHaveBeenCalledTimes(1));
+      const other = method === "pause" ? "resume" : "pause";
+      expect(api[other]).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["prod", true],
+    ["vps", false],
+  ] as const)("env=%s 일 때 실전투자 경고 표시는 %s", async (env, warned) => {
+    const user = userEvent.setup();
+    render(<BotControls status={{ ...RUNNING, env }} onAction={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "일시정지" }));
+
+    const dialog = document.querySelector("dialog") as HTMLDialogElement;
+    if (warned) expect(dialog).toHaveTextContent("실전투자 환경입니다");
+    else expect(dialog).not.toHaveTextContent("실전투자 환경입니다");
+  });
+
+  it("HTTP 200이어도 success=false면 실패 피드백을 띄우고 상태를 다시 읽지 않는다", async () => {
+    vi.mocked(api.pause).mockResolvedValue({
+      success: false,
+      message: "이미 정지 상태",
+    });
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+
+    render(<BotControls status={RUNNING} onAction={onAction} />);
+    await user.click(screen.getByRole("button", { name: "일시정지" }));
+    await confirmInDialog(user, "일시정지");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("실패 — 이미 정지 상태");
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it("요청이 진행 중일 때는 두 버튼이 비활성화된다", async () => {
+    vi.mocked(api.pause).mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+
+    render(<BotControls status={RUNNING} onAction={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "일시정지" }));
+    await confirmInDialog(user, "일시정지");
+
+    expect(
+      await screen.findByRole("button", { name: "처리 중…" }),
+    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "킬스위치" })).toBeDisabled();
+  });
+
   describe("상태 조회가 실패한 경우(isStale)", () => {
     it("라벨 대신 '상태 확인 불가'를 보이고 토글은 막고 킬은 열어 둔다", () => {
       render(

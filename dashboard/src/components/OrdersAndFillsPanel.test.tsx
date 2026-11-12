@@ -176,4 +176,54 @@ describe("OrdersAndFillsPanel", () => {
     expect(screen.getByText("매수")).toHaveClass("text-up");
     expect(screen.getByText("매도")).toHaveClass("text-down");
   });
+  it("체결내역 탭은 체결 행을 그린다", async () => {
+    const user = userEvent.setup();
+    renderPanel({
+      fills: [
+        {
+          symbol: "005930",
+          price: 70000,
+          volume: 3,
+          timestamp: "2026-11-11T09:00:00",
+          currency: "KRW",
+          side: "SELL",
+        },
+        {
+          symbol: "AAPL",
+          price: 12.3,
+          volume: 1,
+          timestamp: "2026-11-11T10:00:00",
+          currency: "USD",
+          side: null,
+        },
+      ],
+      fillsTotal: 2,
+    });
+
+    await user.click(screen.getByRole("button", { name: /체결내역/ }));
+
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("삼성전자")).toBeInTheDocument();
+    expect(within(table).getByText("70,000원")).toBeInTheDocument();
+    expect(within(table).getByText("매도")).toHaveClass("text-down");
+    expect(within(table).getByText("$12.30")).toBeInTheDocument();
+    expect(within(table).getByText("11.11 09:00:00")).toBeInTheDocument();
+  });
+
+  it("알 수 없는 status가 와도 렌더가 죽지 않고 나머지 주문은 그대로 보인다", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    renderPanel({
+      orders: [
+        order({ client_order_id: "ok" }),
+        order({
+          client_order_id: "weird",
+          status: "mystery" as unknown as OrderItem["status"],
+        }),
+      ],
+    });
+
+    expect(screen.getAllByRole("row")).toHaveLength(2); // 헤더 + 정상 주문 1건
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
 });
