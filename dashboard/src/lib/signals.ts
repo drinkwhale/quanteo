@@ -27,22 +27,37 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 const isNum = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
 
-function parseFrame(key: string, label: string, raw: unknown): CciTimeframe {
-  const d = isRecord(raw) ? raw : {};
-  return {
-    key,
-    label,
-    value: isNum(d.value) ? d.value : null,
-    signal: d.signal === "buy" || d.signal === "sell" ? d.signal : "neutral",
-    cross: d.cross === "golden" || d.cross === "dead" ? d.cross : null,
-  };
+const SIGNALS = ["buy", "sell", "neutral"] as const;
+
+/** 필드 타입이 하나라도 틀리면 null — 읽을 수 없는 값을 신호로 지어내지 않는다. */
+function parseFrame(raw: unknown): Omit<CciTimeframe, "key" | "label"> | null {
+  if (!isRecord(raw) || !isNum(raw.value)) return null;
+  const signal = SIGNALS.find((s) => s === raw.signal);
+  const cross = raw.cross ?? null;
+  if (!signal || (cross !== null && cross !== "golden" && cross !== "dead")) {
+    return null;
+  }
+  return { value: raw.value, signal, cross };
 }
 
-/** 스트림 payload는 외부 입력 — 모양이 맞지 않으면 null(화면은 "수신 전" 상태). */
+/**
+ * 스트림 payload는 외부 입력 — 유효한 프레임이 하나도 없으면 null(화면은 "수신 전" 상태).
+ * 일부만 유효하면 나머지 프레임은 value=null(화면에서 "—"/"대기")로 둔다.
+ */
 export function parseCci(logs: LogEntry[]): CciTimeframe[] | null {
   const p = logs.find((l) => l.event_type === "cci_snapshot")?.payload;
   if (!isRecord(p)) return null;
-  return CCI_FRAMES.map(({ key, label }) => parseFrame(key, label, p[key]));
+  const parsed = CCI_FRAMES.map(({ key, label }) => ({
+    key,
+    label,
+    frame: parseFrame(p[key]),
+  }));
+  if (parsed.every((f) => f.frame === null)) return null;
+  return parsed.map(({ key, label, frame }) => ({
+    key,
+    label,
+    ...(frame ?? { value: null, signal: "neutral" as const, cross: null }),
+  }));
 }
 
 export function parseReliability(logs: LogEntry[]): Reliability | null {
