@@ -27,10 +27,17 @@ export async function fetchWithTimeout(
   init?: RequestInit,
 ): Promise<Response> {
   const controller = new AbortController();
+  const secs = REQUEST_TIMEOUT_MS / 1000;
+  // 변경 요청은 클라이언트가 끊은 뒤에도 서버에서 처리됐을 수 있어 "실패"로 단정하지 않는다
+  const isRead = (init?.method ?? "GET").toUpperCase() === "GET";
   const timer = setTimeout(
     () =>
       controller.abort(
-        new Error(`요청 시간 초과 (${REQUEST_TIMEOUT_MS / 1000}초)`),
+        new Error(
+          isRead
+            ? `요청 시간 초과 (${secs}초)`
+            : `응답 없음 (${secs}초) — 처리됐을 수 있으니 목록·상태를 확인하세요`,
+        ),
       ),
     REQUEST_TIMEOUT_MS,
   );

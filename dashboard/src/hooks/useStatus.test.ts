@@ -70,4 +70,24 @@ describe("useStatus", () => {
     expect(result.current.error).toBeNull();
     expect(typeof result.current.lastOkAt).toBe("number");
   });
+
+  it("늦게 끝난 옛 요청의 실패는 이미 반영된 최신 성공을 덮지 않는다", async () => {
+    let rejectOld: (e: Error) => void = () => {};
+    vi.mocked(api.getStatus)
+      .mockImplementationOnce(
+        () => new Promise((_res, rej) => (rejectOld = rej)),
+      )
+      .mockResolvedValue(RUNNING);
+    const { result } = renderHook(() => useStatus(1000));
+    await tick(0);
+    await tick(1000); // 요청 B 성공
+    expect(result.current.isStale).toBe(false);
+
+    await act(async () => {
+      rejectOld(new Error("timeout"));
+    });
+
+    expect(result.current.isStale).toBe(false);
+    expect(result.current.error).toBeNull();
+  });
 });

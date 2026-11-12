@@ -22,7 +22,7 @@ const ACTION: Record<
   pause: {
     title: "봇 일시정지",
     message:
-      "신규 진입을 멈춥니다. 기존 포지션과 미체결 주문은 그대로 유지됩니다.",
+      "신규 매수를 멈춥니다. 매도 주문(손절·청산)은 계속 나가고, 미체결 주문은 취소되지 않습니다.\n재개를 누르면 바로 정상 운용으로 돌아갑니다.",
     confirmLabel: "일시정지",
     variant: "warn",
     run: api.pause,
@@ -37,7 +37,7 @@ const ACTION: Record<
   kill: {
     title: "킬스위치 활성화",
     message:
-      "모든 신규 매수를 즉시 차단합니다. 매도 주문(손절·청산)은 계속 나갑니다.\n다시 가동하려면 직접 재개해야 합니다.",
+      "모든 신규 매수를 즉시 차단합니다. 매도 주문(손절·청산)은 계속 나갑니다.\n대시보드에서는 되돌릴 수 없습니다. 해제하려면 봇을 재시작해야 합니다.",
     confirmLabel: "킬스위치 활성화",
     variant: "danger",
     run: api.kill,
@@ -111,8 +111,9 @@ export function BotControls({
     isStale && lastOkAt !== null
       ? `마지막 확인 ${fmtClock(new Date(lastOkAt))}`
       : null;
-  const isStopped = halt === "pause" || halt === "kill";
-  const toggle: Action = isStopped ? "resume" : "pause";
+  const isKilled = halt === "kill" && !isStale;
+  const toggle: Action =
+    halt === "pause" || halt === "kill" ? "resume" : "pause";
   const isBusy = running !== null;
   const dialog = pending ? ACTION[pending] : null;
   const dialogMessage = !dialog
@@ -151,11 +152,13 @@ export function BotControls({
       <button
         type="button"
         onClick={() => setPending(toggle)}
-        disabled={!status || isStale || isBusy}
+        disabled={!status || isStale || isKilled || isBusy}
         title={
           isStale
             ? "상태를 확인할 수 없어 일시정지/재개를 할 수 없습니다"
-            : undefined
+            : isKilled
+              ? "킬 상태는 재개로 풀리지 않습니다. 봇을 재시작해야 합니다."
+              : undefined
         }
         className={cn("btn", toggle === "resume" ? "btn-live" : "btn-warn")}
       >
@@ -173,9 +176,7 @@ export function BotControls({
       <button
         type="button"
         onClick={() => setPending("kill")}
-        disabled={
-          (!status && !isStale) || (halt === "kill" && !isStale) || isBusy
-        }
+        disabled={(!status && !isStale) || isKilled || isBusy}
         className="btn btn-danger"
       >
         <OctagonX aria-hidden="true" className="h-3.5 w-3.5" />

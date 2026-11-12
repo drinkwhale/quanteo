@@ -155,6 +155,7 @@ export default function App() {
           {view === "bot" && (
             <StrategyPage
               status={status}
+              isStale={statusStale}
               risk={risk}
               logs={logs}
               connected={connected}

@@ -18,6 +18,7 @@ export function useStream() {
     if (wsRef.current?.readyState === WebSocket.OPEN) return;
 
     const ws = createStreamSocket((msg) => {
+      if (typeof msg !== "object" || msg === null) return;
       const m = msg as StreamMessage;
       if (m.event_type === "heartbeat") return;
       setLogs((prev) =>

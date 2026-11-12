@@ -67,7 +67,7 @@ describe("BotControls", () => {
     expect(api.kill).not.toHaveBeenCalled();
   });
 
-  it("가동 중에는 일시정지를, 정지 상태에서는 재개를 보여준다", () => {
+  it("가동 중에는 일시정지를, 일시정지 상태에서는 재개를 보여준다", () => {
     const { rerender } = render(
       <BotControls status={RUNNING} onAction={vi.fn()} />,
     );
@@ -76,12 +76,34 @@ describe("BotControls", () => {
 
     rerender(
       <BotControls
-        status={{ ...RUNNING, halt_level: "kill" }}
+        status={{ ...RUNNING, halt_level: "pause" }}
         onAction={vi.fn()}
       />,
     );
     expect(screen.getByRole("button", { name: "재개" })).toBeEnabled();
+  });
+
+  it("킬 상태에서는 토글이 비활성이고 이유를 title로 알리며 api를 호출하지 않는다", async () => {
+    const user = userEvent.setup();
+    render(
+      <BotControls
+        status={{ ...RUNNING, halt_level: "kill" }}
+        onAction={vi.fn()}
+      />,
+    );
+
+    const toggle = screen.getByRole("button", { name: "재개" });
+    expect(toggle).toBeDisabled();
+    expect(toggle).toHaveAttribute(
+      "title",
+      "킬 상태는 재개로 풀리지 않습니다. 봇을 재시작해야 합니다.",
+    );
     expect(screen.getByRole("button", { name: "킬스위치" })).toBeDisabled();
+
+    await user.click(toggle);
+    expect(document.querySelector("dialog")?.hasAttribute("open")).toBe(false);
+    expect(api.resume).not.toHaveBeenCalled();
+    expect(api.pause).not.toHaveBeenCalled();
   });
 
   it("API가 실패하면 실패 메시지를 남기고 상태를 다시 읽지 않는다", async () => {
@@ -117,6 +139,18 @@ describe("BotControls", () => {
 
     const dialog = document.querySelector("dialog") as HTMLDialogElement;
     expect(dialog).toHaveTextContent("매도 주문(손절·청산)은 계속 나갑니다");
+    expect(dialog).toHaveTextContent("봇을 재시작해야 합니다");
+    expect(dialog).not.toHaveTextContent("직접 재개");
+  });
+
+  it("일시정지 다이얼로그는 매도 주문이 계속 나간다고 안내한다", async () => {
+    const user = userEvent.setup();
+    render(<BotControls status={RUNNING} onAction={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "일시정지" }));
+
+    const dialog = document.querySelector("dialog") as HTMLDialogElement;
+    expect(dialog).toHaveTextContent("매도 주문(손절·청산)은 계속 나가고");
   });
 
   async function confirmInDialog(
@@ -134,7 +168,6 @@ describe("BotControls", () => {
     ["none", "일시정지", "pause"],
     ["reduce", "일시정지", "pause"],
     ["pause", "재개", "resume"],
-    ["kill", "재개", "resume"],
   ] as const)(
     "halt_level=%s 에서 토글을 확인하면 api.%3$s가 호출된다",
     async (halt, label, method) => {

@@ -62,9 +62,11 @@ function Fact({
 
 function BotStatePanel({
   status,
+  isStale,
   risk,
 }: {
   status: BotStatus | null;
+  isStale: boolean;
   risk: RiskMetrics | null;
 }) {
   return (
@@ -76,11 +78,13 @@ function BotStatePanel({
           return (
             <li
               key={level}
-              aria-current={isCurrent ? "step" : undefined}
+              aria-current={isCurrent && !isStale ? "step" : undefined}
               className={cn(
                 "flex gap-3 rounded-md border px-3 py-2.5",
                 isCurrent
-                  ? TONE_CLASS[meta.tone].pill
+                  ? isStale
+                    ? "border-line-strong text-dim"
+                    : TONE_CLASS[meta.tone].pill
                   : "border-transparent text-muted",
               )}
             >
@@ -89,7 +93,9 @@ function BotStatePanel({
                 className={cn(
                   "mt-1.5 h-2 w-2 shrink-0 rounded-full",
                   isCurrent
-                    ? TONE_CLASS[meta.tone].dot
+                    ? isStale
+                      ? "bg-dim"
+                      : TONE_CLASS[meta.tone].dot
                     : "border border-line-strong",
                 )}
               />
@@ -98,7 +104,7 @@ function BotStatePanel({
                   {meta.label}
                   {isCurrent && (
                     <span className="text-2xs font-medium opacity-80">
-                      현재 단계
+                      {isStale ? "마지막 확인 값" : "현재 단계"}
                     </span>
                   )}
                 </div>
@@ -565,6 +571,8 @@ function BacktestPanel() {
 
 interface Props {
   status: BotStatus | null;
+  /** 최근 /status 폴링 실패 — 운용 단계를 현재 값으로 단정하지 않는다 */
+  isStale: boolean;
   risk: RiskMetrics | null;
   logs: LogEntry[];
   connected: boolean;
@@ -573,6 +581,7 @@ interface Props {
 
 export function StrategyPage({
   status,
+  isStale,
   risk,
   logs,
   connected,
@@ -580,7 +589,7 @@ export function StrategyPage({
 }: Props) {
   return (
     <div className="grid grid-cols-1 gap-3 xl:h-full xl:grid-cols-[340px_minmax(0,1fr)_340px]">
-      <BotStatePanel status={status} risk={risk} />
+      <BotStatePanel status={status} isStale={isStale} risk={risk} />
 
       <div className="flex min-h-0 flex-col gap-3">
         <SignalPanel logs={logs} stockNames={stockNames} />

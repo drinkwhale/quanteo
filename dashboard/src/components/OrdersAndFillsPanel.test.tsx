@@ -176,6 +176,7 @@ describe("OrdersAndFillsPanel", () => {
     expect(screen.getByText("매수")).toHaveClass("text-up");
     expect(screen.getByText("매도")).toHaveClass("text-down");
   });
+
   it("체결내역 탭은 체결 행을 그린다", async () => {
     const user = userEvent.setup();
     renderPanel({

@@ -85,7 +85,7 @@ export function AppHeader({
           {status && (
             <div className="flex items-center gap-1.5">
               <dt className="text-muted">가동</dt>
-              <dd className="text-dim">{fmtUptime(status.uptime_seconds)}</dd>
+              <dd className="text-dim">{isStale ? "—" : fmtUptime(status.uptime_seconds)}</dd>
             </div>
           )}
         </dl>
