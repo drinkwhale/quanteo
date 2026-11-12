@@ -15,15 +15,18 @@ export function stockLabel(symbol: string, names: Map<string, string>): string {
 
 export function fmtPrice(n: number | string, market: string): string {
   const value = toNumber(n);
-  if (market === "overseas")
+  if (market === "overseas") {
+    // 센트로 반올림해 0이 되는 음수(-0.001)는 "-$0.00"이 아니라 "$0.00"
+    const cents = Math.round(Math.abs(value) * 100);
     return (
       // 부호는 통화 기호 앞에: "-$12.30" ("$-12.30" 아님)
-      (value < 0 ? "-$" : "$") +
-      Math.abs(value).toLocaleString("en-US", {
+      (value < 0 && cents > 0 ? "-$" : "$") +
+      (cents / 100).toLocaleString("en-US", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })
     );
+  }
   // 원화는 정수로 — 평단가처럼 소수로 내려오는 값이 "241,605.412원"으로 찍히지 않게.
   // `|| 0`은 -0.4 같은 값이 "-0원"으로 나가는 걸 막는다.
   return (Math.round(value) || 0).toLocaleString("ko-KR") + "원";
