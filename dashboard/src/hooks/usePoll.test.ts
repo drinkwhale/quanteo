@@ -40,7 +40,7 @@ describe("usePoll", () => {
     expect(result.current).toBeNull();
   });
 
-  it("언마운트 뒤 도착한 응답은 무시하고 폴링을 멈춘다", async () => {
+  it("언마운트 뒤 폴링을 멈춘다", async () => {
     let resolve!: (v: string) => void;
     const fetcher = vi.fn(() => new Promise<string>((r) => (resolve = r)));
     const { result, unmount } = renderHook(() => usePoll(fetcher, 1000));
@@ -52,5 +52,22 @@ describe("usePoll", () => {
 
     expect(result.current).toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+  it("fetcher가 바뀐 뒤 도착한 이전 fetcher의 응답은 버린다", async () => {
+    let resolveA!: (v: string) => void;
+    const fetcherA = vi.fn(() => new Promise<string>((r) => (resolveA = r)));
+    const fetcherB = vi.fn().mockResolvedValue("B");
+    const { result, rerender } = renderHook(({ f }) => usePoll(f, 1000), {
+      initialProps: { f: fetcherA as () => Promise<string> },
+    });
+    await tick(0);
+
+    rerender({ f: fetcherB });
+    await tick(0);
+    expect(result.current).toBe("B");
+
+    await act(async () => resolveA("A"));
+
+    expect(result.current).toBe("B");
   });
 });
