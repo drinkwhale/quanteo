@@ -219,6 +219,18 @@ describe("BotControls", () => {
       expect(screen.getByRole("button", { name: "킬스위치" })).toBeEnabled();
     });
 
+    it("마지막 halt_level이 kill이어도 킬 버튼은 활성이다 (현재 상태를 모르므로)", () => {
+      render(
+        <BotControls
+          status={{ ...RUNNING, halt_level: "kill" }}
+          isStale
+          onAction={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByRole("button", { name: "킬스위치" })).toBeEnabled();
+    });
+
     it("status가 null이어도 킬 다이얼로그에 환경 미확인 경고가 뜬다", async () => {
       const user = userEvent.setup();
       render(<BotControls status={null} isStale onAction={vi.fn()} />);

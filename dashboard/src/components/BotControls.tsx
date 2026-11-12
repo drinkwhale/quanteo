@@ -102,7 +102,11 @@ export function BotControls({
   const halt = status?.halt_level;
   // 폴링이 끊기면 마지막 값이 사실과 다를 수 있어 라벨을 숨긴다
   const meta = halt && !isStale ? HALT_META[halt] : null;
-  const staleTone = TONE_CLASS.warn;
+  const tone = isStale
+    ? TONE_CLASS.warn
+    : meta
+      ? TONE_CLASS[meta.tone]
+      : { pill: "border-line text-muted", dot: "bg-muted" };
   const lastOkLabel =
     isStale && lastOkAt !== null
       ? `마지막 확인 ${fmtClock(new Date(lastOkAt))}`
@@ -111,6 +115,13 @@ export function BotControls({
   const toggle: Action = isStopped ? "resume" : "pause";
   const isBusy = running !== null;
   const dialog = pending ? ACTION[pending] : null;
+  const dialogMessage = !dialog
+    ? ""
+    : status?.env === "prod"
+      ? `${dialog.message}\n\n실전투자 환경입니다. 실제 계좌에 바로 반영됩니다.`
+      : status
+        ? dialog.message
+        : `${dialog.message}\n\n환경을 확인하지 못했습니다. 실전 계좌일 수 있습니다.`;
 
   return (
     <div className="relative flex items-center gap-2">
@@ -118,22 +129,14 @@ export function BotControls({
         title={lastOkLabel ?? undefined}
         className={cn(
           "inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-md border px-2.5 text-xs font-semibold",
-          isStale
-            ? staleTone.pill
-            : meta
-              ? TONE_CLASS[meta.tone].pill
-              : "border-line text-muted",
+          tone.pill,
         )}
       >
         <span
           aria-hidden="true"
           className={cn(
             "h-1.5 w-1.5 rounded-full",
-            isStale
-              ? staleTone.dot
-              : meta
-                ? TONE_CLASS[meta.tone].dot
-                : "bg-muted",
+            tone.dot,
             halt === "none" && !isStale && "animate-pulse",
           )}
         />
@@ -161,11 +164,7 @@ export function BotControls({
         ) : (
           <Pause aria-hidden="true" className="h-3.5 w-3.5" />
         )}
-        {running === toggle
-          ? "처리 중…"
-          : toggle === "resume"
-            ? "재개"
-            : "일시정지"}
+        {running === toggle ? "처리 중…" : ACTION[toggle].confirmLabel}
       </button>
 
       {/* 구분선으로 떨어뜨려 놓는다 — 구조적 거리가 위험도를 전달한다 */}
@@ -174,7 +173,9 @@ export function BotControls({
       <button
         type="button"
         onClick={() => setPending("kill")}
-        disabled={(!status && !isStale) || halt === "kill" || isBusy}
+        disabled={
+          (!status && !isStale) || (halt === "kill" && !isStale) || isBusy
+        }
         className="btn btn-danger"
       >
         <OctagonX aria-hidden="true" className="h-3.5 w-3.5" />
@@ -200,15 +201,7 @@ export function BotControls({
       <ConfirmDialog
         open={dialog !== null}
         title={dialog?.title ?? ""}
-        message={
-          dialog
-            ? status?.env === "prod"
-              ? `${dialog.message}\n\n실전투자 환경입니다. 실제 계좌에 바로 반영됩니다.`
-              : status
-                ? dialog.message
-                : `${dialog.message}\n\n환경을 확인하지 못했습니다. 실전 계좌일 수 있습니다.`
-            : ""
-        }
+        message={dialogMessage}
         confirmLabel={dialog?.confirmLabel ?? ""}
         confirmVariant={dialog?.variant ?? "warn"}
         onConfirm={() => pending && execute(pending)}
