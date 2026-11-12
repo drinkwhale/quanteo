@@ -4,6 +4,8 @@ import { ErrorBoundary } from "./ErrorBoundary";
 
 let shouldThrow = true;
 
+const swallowWindowError = (e: ErrorEvent) => e.preventDefault();
+
 function Bomb() {
   if (shouldThrow) throw new Error("폭발");
   return <p>정상 화면</p>;
@@ -14,8 +16,11 @@ describe("ErrorBoundary", () => {
     shouldThrow = true;
     // React가 렌더 예외마다 찍는 console.error로 테스트 출력이 지저분해지는 것을 막는다
     vi.spyOn(console, "error").mockImplementation(() => {});
+    // jsdom은 렌더 중 던져진 예외를 처리되지 않은 에러로 보고해 스택을 stderr에 찍는다 — 취소해서 막는다
+    window.addEventListener("error", swallowWindowError);
   });
   afterEach(() => {
+    window.removeEventListener("error", swallowWindowError);
     vi.restoreAllMocks();
   });
 
