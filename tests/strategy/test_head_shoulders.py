@@ -218,8 +218,16 @@ def test_override_sells_regardless_of_score():
     if hs_result is None or hs_result.pattern_type != "하락전환" or not hs_result.volume_confirms:
         pytest.skip("헤드앤숄더 패턴 미감지 — override 테스트 생략")
 
+    from core.strategy.timeframe_judge import MarketDirection
+
     strategy = CciBbcStrategy(symbol="000660")
-    strategy._mtf_data = None  # MTF 없으면 보통 None 반환하지만 HS override가 먼저 실행됨
+    # override는 MTF 방향을 확인할 수 있고 월봉·주봉이 둘 다 BULLISH가 아닐 때만 발동한다
+    strategy._mtf_data = MagicMock()
+    strategy._judge = MagicMock()
+    strategy._judge.assess.return_value = {
+        "monthly": MarketDirection.BEARISH,
+        "weekly": MarketDirection.BEARISH,
+    }
 
     tick = Tick(
         symbol="000660",

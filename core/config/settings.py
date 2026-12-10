@@ -191,8 +191,11 @@ def load_settings(
         # KRX Open API 인증키 (권장)
         krx_openapi_key=screener_raw.get("krx", {}).get("openapi_key", ""),
         # KRX 레거시 로그인 (폴백용): pykrx가 대량 조회 엔드포인트에 로그인을 요구할 때 사용
-        krx_id=screener_raw.get("krx_legacy", {}).get("id", ""),
-        krx_pw=screener_raw.get("krx_legacy", {}).get("pw", ""),
+        # krx.id/pw는 krx_legacy 도입 전 키 — 기존 설정 파일과 quanteo.yaml.example이 아직 이 위치를 쓴다
+        krx_id=screener_raw.get("krx_legacy", {}).get("id")
+        or screener_raw.get("krx", {}).get("id", ""),
+        krx_pw=screener_raw.get("krx_legacy", {}).get("pw")
+        or screener_raw.get("krx", {}).get("pw", ""),
     )
 
     return Settings(

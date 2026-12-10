@@ -7,17 +7,37 @@
   },
   "stack": "Python",
   "status": "building",
-  "note": "The builder checked its work: 1 of 2 checks pass.",
+  "note": "The builder checked its work: all 2 checks pass.",
   "created_ms": 1796888267994,
-  "updated_ms": 1796888573538,
-  "checks": [],
-  "agent_session": null,
+  "updated_ms": 1796888789013,
+  "checks": [
+    {
+      "round": 1,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "`python3 -m compileall -q -f -x [\\\\/](\\.?venv|node_modules|\\.git)[\\\\/] .` passed.",
+      "artifacts": [],
+      "at_ms": 1796888622727
+    },
+    {
+      "round": 1,
+      "check": "own-tests",
+      "passed": false,
+      "similarity": null,
+      "note": "The project's tests failed:\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/importlib/__init__.py:88: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/info/test_dart_collector.py:11: in <module>\n    from info.news.dart_collector import DartCollector, IMPORTANT_REPORT_TYPES\ninfo/news/dart_collector.py:14: in <module>\n    import OpenDartReader  # noqa: N813 — 패키지가 sys.modules를 클래스로 자체 치환한다 (import 시 클래스 자체가 바인딩됨)\n    ^^^^^^^^^^^^^^^^^^^^^\nE   ModuleNotFoundError: No module named 'OpenDartReader'\n=============================== warnings summary ===============================\n.venv/lib/python3.14/site-packages/fastapi/testclient.py:1\n  /Users/jeongsikim/work/projects/quanteo/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nERROR tests/info/test_dart_collector.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 warning, 1 error in 3.73s",
+      "artifacts": [],
+      "at_ms": 1796888627470
+    }
+  ],
+  "agent_session": "8d2b4709-274b-4259-8030-7d8288baaf71",
   "agent_session_by": "claude-code",
+  "agent_session_deep": true,
   "capture_deep": true,
   "allowed_actions": [
     "tool:web_site_open"
   ],
-  "last_reply": "",
+  "last_reply": "토스증권 사이트를 열어 두었고, 지금 화면 색·글꼴·배치를 캡처하는 중입니다.Now the components: Panel, header, segmented control, overlays, and moving the index strip to the bottom like Toss.Now I'm recording the open questions and running Craft Anything's check.대시보드를 토스증권 웹처럼 **밝은 화면**으로 바꿨어요. 연한 회색 바탕에 모서리가 둥근 흰 카드를 올렸고, 위쪽 메뉴는 글자만 있는 탭으로, 정렬·필터 버튼은 회색 칸 위에 흰 칩이 떠 있는 모양으로 바꿨습니다. 상승은 빨강·하락은 파랑으로 토스증권 색에 맞췄고, 주요 지수 띠는 토스증권처럼 화면 맨 아래로 옮겼어요. 대시보드는 빌드가 되고 테스트 130개도 모두 통과합니다.\n\n토스증권과 다른 점과 아직 모르는 점입니다:\n- **글꼴:** 토스증권 전용 글꼴은 공개된 게 아니라서 쓰던 비슷한 글꼴을 그대로 뒀습니다.\n- **킬스위치 색:** 토스증권은 위험 표시에 빨강을 쓰지만, 킬스위치는 \"상승\" 빨강과 헷갈리지 않게 주황으로 남겼습니다.\n- **다크 모드:** 토스증권 어두운 화면의 색은 캡처하지 못했습니다.\n- **화면 확인:** 테스트 서버를 띄우지 않아서 바뀐 화면을 제가 직접 눈으로 보지는 못했어요. 한 번 열어서 봐 주세요.\n\n이번 작업과 상관없는 문제가 하나 있습니다. 백엔드 Python 테스트가 수집 단계에서 멈춰요. 공시 데이터를 가져오는 라이브러리가 새 버전에서 이름을 바꿨는데, 코드는 아직 예전 이름으로 불러오기 때문입니다. 원래 있던 문제이고 이번 범위 밖이라 손대지 않았습니다.\n\n다음에는 \"토스증권처럼 오른쪽에 내 보유 종목 목록을 고정해줘\"라고 요청해 보시면 좋겠어요.\n\n---\n따로 하지 않은 것: 커밋은 하지 않았습니다. 대시보드 lint 오류 1건은 원래 있던 것이고 손대지 않은 파일에 있어요. 디자인 문서는 색 값과 모서리 크기, 맨 위 안내 문단만 고쳤고 본문의 다크 테마 설명은 그대로입니다.\n주의할 점: 이제 밤에 보면 화면이 밝습니다. 어두운 화면으로 돌아가려면 색 값 한 곳만 되돌리면 돼요.",
   "asset_budget_usd": 5.0,
   "generate_assets": false,
   "app_in_root": true,
@@ -61,5 +81,6 @@
     "specs",
     "tests",
     "uv.lock"
-  ]
+  ],
+  "not_working_checks": 1
 }

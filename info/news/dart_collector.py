@@ -11,7 +11,10 @@ import asyncio
 import logging
 from datetime import datetime, timedelta
 
-import OpenDartReader  # noqa: N813 — 패키지가 sys.modules를 클래스로 자체 치환한다 (import 시 클래스 자체가 바인딩됨)
+try:
+    from opendartreader import OpenDartReader  # 0.3+ (Python 3.13+에서 잠기는 버전)
+except ImportError:  # 0.2.x (Python 3.12, Docker): 모듈이 sys.modules를 클래스로 자체 치환한다
+    import OpenDartReader  # type: ignore[no-redef]  # noqa: N813
 import pytz
 
 from info.news.rss_collector import NewsItem
