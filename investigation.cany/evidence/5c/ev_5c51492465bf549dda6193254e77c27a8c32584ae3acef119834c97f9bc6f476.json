@@ -1,0 +1,1251 @@
+{
+  "id": "ev_5c51492465bf549dda6193254e77c27a8c32584ae3acef119834c97f9bc6f476",
+  "subject": {
+    "kind": "website",
+    "name": "https://www.tossinvest.com/"
+  },
+  "operation": "web_site_capture",
+  "params": {
+    "include_html": false,
+    "max_height": 2400,
+    "noise_pass": false,
+    "visitor_view": false,
+    "widths": [
+      1440
+    ]
+  },
+  "result": {
+    "counts": {
+      "forms": 0,
+      "headings": 4,
+      "images": 136,
+      "links": 400,
+      "outline": 900
+    },
+    "design": {
+      "backgrounds": [
+        {
+          "count": 223,
+          "value": "#07194c0a"
+        },
+        {
+          "count": 210,
+          "value": "#fbfcfd"
+        },
+        {
+          "count": 56,
+          "value": "#ef3341"
+        },
+        {
+          "count": 53,
+          "value": "#ebf4ff"
+        },
+        {
+          "count": 48,
+          "value": "#3182f6"
+        },
+        {
+          "count": 45,
+          "value": "#ffffff"
+        },
+        {
+          "count": 44,
+          "value": "#ffefef"
+        },
+        {
+          "count": 13,
+          "value": "#0220470d"
+        },
+        {
+          "count": 4,
+          "value": "#f4f5f8"
+        },
+        {
+          "count": 3,
+          "value": "#2272eb"
+        },
+        {
+          "count": 3,
+          "value": "#00b67c"
+        },
+        {
+          "count": 3,
+          "value": "#ff889014"
+        },
+        {
+          "count": 3,
+          "value": "#02203b2b"
+        },
+        {
+          "count": 3,
+          "value": "#ffffff99"
+        },
+        {
+          "count": 2,
+          "value": "#1f9d6f"
+        },
+        {
+          "count": 2,
+          "value": "#ff889003"
+        }
+      ],
+      "css_variables": {
+        "--tw-adaptive-color-blue100": "#ebf4ff",
+        "--tw-adaptive-color-blue200": "#dcecfe",
+        "--tw-adaptive-color-blue300": "#bfdbfd",
+        "--tw-adaptive-color-blue400": "#93c0fc",
+        "--tw-adaptive-color-blue50": "#f2f8ff",
+        "--tw-adaptive-color-blue500": "#4396fb",
+        "--tw-adaptive-color-blue600": "#3182f6",
+        "--tw-adaptive-color-blue700": "#2272eb",
+        "--tw-adaptive-color-blue800": "#1b59c5",
+        "--tw-adaptive-color-blue900": "#1c4989",
+        "--tw-adaptive-color-blueOpacity100": "rgba(26,122,249,0.09)",
+        "--tw-adaptive-color-blueOpacity200": "rgba(26,122,249,0.14)",
+        "--tw-adaptive-color-blueOpacity300": "rgba(26,122,249,0.27)",
+        "--tw-adaptive-color-blueOpacity400": "rgba(26,122,249,0.47)",
+        "--tw-adaptive-color-blueOpacity50": "rgba(26,122,249,0.05)",
+        "--tw-adaptive-color-blueOpacity500": "rgba(26,122,249,0.8)",
+        "--tw-adaptive-color-green100": "#e7f8f0",
+        "--tw-adaptive-color-green200": "#d2f3e2",
+        "--tw-adaptive-color-green300": "#a4e7c8",
+        "--tw-adaptive-color-green400": "#68d4a6",
+        "--tw-adaptive-color-green50": "#f0faf5",
+        "--tw-adaptive-color-green500": "#00b67c",
+        "--tw-adaptive-color-green600": "#1f9d6f",
+        "--tw-adaptive-color-green700": "#009467",
+        "--tw-adaptive-color-green800": "#207450",
+        "--tw-adaptive-color-green900": "#19573b",
+        "--tw-adaptive-color-greenOpacity100": "rgba(0,183,92,0.1)",
+        "--tw-adaptive-color-greenOpacity200": "rgba(0,183,92,0.18)",
+        "--tw-adaptive-color-greenOpacity300": "rgba(0,183,92,0.35)",
+        "--tw-adaptive-color-greenOpacity400": "rgba(18,178,108,0.59)",
+        "--tw-adaptive-color-greenOpacity50": "rgba(0,183,92,0.05)",
+        "--tw-adaptive-color-greenOpacity500": "rgba(0,170,114,0.88)",
+        "--tw-adaptive-color-grey100": "#f4f5f8",
+        "--tw-adaptive-color-grey200": "#e8ebf0",
+        "--tw-adaptive-color-grey300": "#d4d9e1",
+        "--tw-adaptive-color-grey400": "#b8bdc5",
+        "--tw-adaptive-color-grey50": "#fbfcfd",
+        "--tw-adaptive-color-grey500": "#8f959e",
+        "--tw-adaptive-color-grey600": "#727780",
+        "--tw-adaptive-color-grey700": "#4e535c",
+        "--tw-adaptive-color-grey800": "#333840",
+        "--tw-adaptive-color-grey900": "#1c1f25",
+        "--tw-adaptive-color-greyOpacity100": "rgba(7,25,76,0.04)",
+        "--tw-adaptive-color-greyOpacity200": "rgba(3,31,63,0.09)",
+        "--tw-adaptive-color-greyOpacity300": "rgba(2,32,59,0.17)",
+        "--tw-adaptive-color-greyOpacity400": "rgba(19,30,54,0.3)",
+        "--tw-adaptive-color-greyOpacity50": "rgba(13,25,74,0.02)",
+        "--tw-adaptive-color-greyOpacity500": "rgba(18,31,51,0.47)",
+        "--tw-adaptive-color-greyOpacity600": "rgba(22,31,46,0.61)",
+        "--tw-adaptive-color-greyOpacity700": "rgba(24,31,43,0.77)",
+        "--tw-adaptive-color-greyOpacity800": "rgba(26,31,41,0.89)",
+        "--tw-adaptive-color-greyOpacity900": "rgba(28,31,37,0.96)",
+        "--tw-adaptive-color-orange100": "#fff3ce",
+        "--tw-adaptive-color-orange200": "#ffe5a6",
+        "--tw-adaptive-color-orange300": "#ffcd62",
+        "--tw-adaptive-color-orange400": "#ffae18",
+        "--tw-adaptive-color-orange50": "#fef7e4",
+        "--tw-adaptive-color-orange500": "#fd8b00",
+        "--tw-adaptive-color-orange600": "#eb7300",
+        "--tw-adaptive-color-orange700": "#cd5f00",
+        "--tw-adaptive-color-orange800": "#964305",
+        "--tw-adaptive-color-orange900": "#652f04",
+        "--tw-adaptive-color-purple100": "#f7f0ff",
+        "--tw-adaptive-color-purple200": "#efe4fe",
+        "--tw-adaptive-color-purple300": "#e0cffc",
+        "--tw-adaptive-color-purple400": "#cda9f6",
+        "--tw-adaptive-color-purple50": "#faf5ff",
+        "--tw-adaptive-color-purple500": "#af7eed",
+        "--tw-adaptive-color-purple600": "#9754e2",
+        "--tw-adaptive-color-purple700": "#8b3ddb",
+        "--tw-adaptive-color-purple800": "#7635bc",
+        "--tw-adaptive-color-purple900": "#542586",
+        "--tw-adaptive-color-purpleOpacity100": "rgba(151,84,226,0.08)",
+        "--tw-adaptive-color-purpleOpacity200": "rgba(151,84,226,0.16)",
+        "--tw-adaptive-color-purpleOpacity300": "rgba(141,89,233,0.28)",
+        "--tw-adaptive-color-purpleOpacity400": "rgba(139,85,227,0.49)",
+        "--tw-adaptive-color-purpleOpacity50": "rgba(151,84,226,0.05)",
+        "--tw-adaptive-color-purpleOpacity500": "rgba(149,85,227,0.77)",
+        "--tw-adaptive-color-red100": "#ffefef",
+        "--tw-adaptive-color-red200": "#fee2e2",
+        "--tw-adaptive-color-red300": "#fdcbca",
+        "--tw-adaptive-color-red400": "#faa1a0",
+        "--tw-adaptive-color-red50": "#fff5f5",
+        "--tw-adaptive-color-red500": "#f86366",
+        "--tw-adaptive-color-red600": "#ef3341",
+        "--tw-adaptive-color-red700": "#de2b39",
+        "--tw-adaptive-color-red800": "#b12831",
+        "--tw-adaptive-color-red900": "#812429",
+        "--tw-adaptive-color-redOpacity100": "rgba(237,40,49,0.08)",
+        "--tw-adaptive-color-redOpacity200": "rgba(237,40,49,0.13)",
+        "--tw-adaptive-color-redOpacity300": "rgba(237,40,49,0.24)",
+        "--tw-adaptive-color-redOpacity400": "rgba(241,36,36,0.43)",
+        "--tw-adaptive-color-redOpacity50": "rgba(239,34,47,0.05)",
+        "--tw-adaptive-color-redOpacity500": "rgba(239,34,47,0.69)",
+        "--tw-adaptive-color-teal100": "#e8f7f7",
+        "--tw-adaptive-color-teal200": "#d2f0f0",
+        "--tw-adaptive-color-teal300": "#a7e5e5",
+        "--tw-adaptive-color-teal400": "#6dcece",
+        "--tw-adaptive-color-teal50": "#f0f9f9",
+        "--tw-adaptive-color-teal500": "#31acac",
+        "--tw-adaptive-color-teal600": "#159999",
+        "--tw-adaptive-color-teal700": "#288a8a",
+        "--tw-adaptive-color-teal800": "#247070",
+        "--tw-adaptive-color-teal900": "#1c5454",
+        "--tw-adaptive-color-tealOpacity100": "rgba(34,170,170,0.11)",
+        "--tw-adaptive-color-tealOpacity200": "rgba(34,170,170,0.19)",
+        "--tw-adaptive-color-tealOpacity300": "rgba(19,185,185,0.37)",
+        "--tw-adaptive-color-tealOpacity400": "rgba(27,177,177,0.64)",
+        "--tw-adaptive-color-tealOpacity50": "rgba(34,170,170,0.06)",
+        "--tw-adaptive-color-tealOpacity500": "rgba(0,150,150,0.79)",
+        "--tw-adaptive-color-yellow100": "#fff3ce",
+        "--tw-adaptive-color-yellow200": "#ffeaac",
+        "--tw-adaptive-color-yellow300": "#ffdb7b",
+        "--tw-adaptive-color-yellow400": "#ffbc46",
+        "--tw-adaptive-color-yellow50": "#fef7e4",
+        "--tw-adaptive-color-yellow500": "#fa8a12",
+        "--tw-adaptive-color-yellow600": "#e26d00",
+        "--tw-adaptive-color-yellow700": "#c95c00",
+        "--tw-adaptive-color-yellow800": "#9b480d",
+        "--tw-adaptive-color-yellow900": "#703a14",
+        "--tw-adaptive-color-yellowOpacity100": "rgba(251,182,0,0.17)",
+        "--tw-adaptive-color-yellowOpacity200": "rgba(252,185,0,0.31)",
+        "--tw-adaptive-color-yellowOpacity300": "rgba(249,183,0,0.5)",
+        "--tw-adaptive-color-yellowOpacity400": "rgba(255,160,0,0.71)",
+        "--tw-adaptive-color-yellowOpacity50": "rgba(248,198,0,0.1)",
+        "--tw-adaptive-color-yellowOpacity500": "rgba(245,126,0,0.9)",
+        "--tw-semantic-color-border-brand": "var(--tw-adaptive-color-blueOpacity300)",
+        "--tw-semantic-color-border-danger": "var(--tw-adaptive-color-redOpacity300)",
+        "--tw-semantic-color-border-negative": "var(--tw-adaptive-color-blueOpacity300)",
+        "--tw-semantic-color-border-neutral": "var(--tw-adaptive-color-greyOpacity300)",
+        "--tw-semantic-color-border-positive": "var(--tw-adaptive-color-redOpacity300)",
+        "--tw-semantic-color-border-warning": "var(--tw-adaptive-color-yellowOpacity300)",
+        "--tw-semantic-color-fill-brand-default": "var(--tw-adaptive-color-blue600)",
+        "--tw-semantic-color-fill-brand-defaultHover": "var(--tw-adaptive-color-blue700)",
+        "--tw-semantic-color-fill-brand-defaultPressed": "var(--tw-adaptive-color-blue800)",
+        "--tw-semantic-color-fill-brand-ghostHover": "var(--tw-adaptive-color-blueOpacity100)",
+        "--tw-semantic-color-fill-brand-ghostPressed": "var(--tw-adaptive-color-blueOpacity200)",
+        "--tw-semantic-color-fill-brand-weak": "var(--tw-adaptive-color-blueOpacity100)",
+        "--tw-semantic-color-fill-brand-weakHover": "var(--tw-adaptive-color-blueOpacity200)",
+        "--tw-semantic-color-fill-brand-weakPressed": "var(--tw-adaptive-color-blueOpacity300)",
+        "--tw-semantic-color-fill-danger-default": "var(--tw-adaptive-color-red600)",
+        "--tw-semantic-color-fill-danger-defaultHover": "var(--tw-adaptive-color-red700)",
+        "--tw-semantic-color-fill-danger-defaultPressed": "var(--tw-adaptive-color-red800)",
+        "--tw-semantic-color-fill-danger-ghostHover": "var(--tw-adaptive-color-redOpacity100)",
+        "--tw-semantic-color-fill-danger-ghostPressed": "var(--tw-adaptive-color-redOpacity200)",
+        "--tw-semantic-color-fill-danger-weak": "var(--tw-adaptive-color-redOpacity100)",
+        "--tw-semantic-color-fill-danger-weakHover": "var(--tw-adaptive-color-redOpacity200)",
+        "--tw-semantic-color-fill-danger-weakPressed": "var(--tw-adaptive-color-redOpacity300)",
+        "--tw-semantic-color-fill-negative-default": "var(--tw-adaptive-color-blue600)",
+        "--tw-semantic-color-fill-negative-defaultHover": "var(--tw-adaptive-color-blue700)",
+        "--tw-semantic-color-fill-negative-defaultPressed": "var(--tw-adaptive-color-blue800)",
+        "--tw-semantic-color-fill-negative-ghostHover": "var(--tw-adaptive-color-blueOpacity100)",
+        "--tw-semantic-color-fill-negative-ghostPressed": "var(--tw-adaptive-color-blueOpacity200)",
+        "--tw-semantic-color-fill-negative-weak": "var(--tw-adaptive-color-blueOpacity100)",
+        "--tw-semantic-color-fill-negative-weakHover": "var(--tw-adaptive-color-blueOpacity200)",
+        "--tw-semantic-color-fill-negative-weakPressed": "var(--tw-adaptive-color-blueOpacity300)",
+        "--tw-semantic-color-fill-neutral-default": "var(--tw-adaptive-color-grey800)",
+        "--tw-semantic-color-fill-neutral-defaultHover": "var(--tw-adaptive-color-grey900)",
+        "--tw-semantic-color-fill-neutral-defaultPressed": "#0E0F12",
+        "--tw-semantic-color-fill-neutral-ghostHover": "var(--tw-adaptive-color-greyOpacity100)",
+        "--tw-semantic-color-fill-neutral-ghostPressed": "var(--tw-adaptive-color-greyOpacity200)",
+        "--tw-semantic-color-fill-neutral-weak": "var(--tw-adaptive-color-greyOpacity100)",
+        "--tw-semantic-color-fill-neutral-weakHover": "var(--tw-adaptive-color-greyOpacity200)",
+        "--tw-semantic-color-fill-neutral-weakPressed": "var(--tw-adaptive-color-greyOpacity300)",
+        "--tw-semantic-color-fill-positive-default": "var(--tw-adaptive-color-red600)",
+        "--tw-semantic-color-fill-positive-defaultHover": "var(--tw-adaptive-color-red700)",
+        "--tw-semantic-color-fill-positive-defaultPressed": "var(--tw-adaptive-color-red800)",
+        "--tw-semantic-color-fill-positive-ghostHover": "var(--tw-adaptive-color-redOpacity100)",
+        "--tw-semantic-color-fill-positive-ghostPressed": "var(--tw-adaptive-color-redOpacity200)",
+        "--tw-semantic-color-fill-positive-weak": "var(--tw-adaptive-color-redOpacity100)",
+        "--tw-semantic-color-fill-positive-weakHover": "var(--tw-adaptive-color-redOpacity200)",
+        "--tw-semantic-color-fill-positive-weakPressed": "var(--tw-adaptive-color-redOpacity300)",
+        "--tw-semantic-color-global-clickable-hover-default": "var(--tw-adaptive-color-greyOpacity100)",
+        "--tw-semantic-color-global-clickable-hover-weak": "var(--tw-adaptive-color-greyOpacity50)",
+        "--tw-semantic-color-global-clickable-pressed-default": "var(--tw-adaptive-color-greyOpacity200)",
+        "--tw-semantic-color-global-clickable-pressed-weak": "var(--tw-adaptive-color-greyOpacity100)",
+        "--tw-semantic-color-global-divider": "var(--tw-adaptive-color-greyOpacity100)",
+        "--tw-semantic-color-global-focusRing": "rgba(255,255,255,0.5)",
+        "--wts-adaptive-__internal__focusRing": "rgba(255,255,255,0.5)",
+        "--wts-adaptive-background": "#ffffff",
+        "--wts-adaptive-backgroundDimmed": "rgba(0,0,0,0.20)",
+        "--wts-adaptive-backgroundLevel01": "#ffffff",
+        "--wts-adaptive-backgroundLevel02": "#ffffff",
+        "--wts-adaptive-backgroundLevel03": "#ffffff",
+        "--wts-adaptive-backgroundLevel04": "#ffffff",
+        "--wts-adaptive-backgroundLevelB01": "#f2f4f6",
+        "--wts-adaptive-backgroundScreen": "#f6f7f9",
+        "--wts-adaptive-blue100": "#c9e2ff",
+        "--wts-adaptive-blue200": "#90c2ff",
+        "--wts-adaptive-blue300": "#64a8ff",
+        "--wts-adaptive-blue400": "#4593fc",
+        "--wts-adaptive-blue50": "#e8f3ff",
+        "--wts-adaptive-blue500": "#3182f6",
+        "--wts-adaptive-blue600": "#2272eb",
+        "--wts-adaptive-blue700": "#1b64da",
+        "--wts-adaptive-blue800": "#1957c2",
+        "--wts-adaptive-blue900": "#194aa6",
+        "--wts-adaptive-blueOpacity100": "rgba(100,168,255,0.34)",
+        "--wts-adaptive-blueOpacity200": "rgba(100,168,255,0.70)",
+        "--wts-adaptive-blueOpacity300": "rgba(26,122,249,0.27)",
+        "--wts-adaptive-blueOpacity50": "rgba(100,168,255,0.15)",
+        "--wts-adaptive-floatBackground": "#ffffff",
+        "--wts-adaptive-green100": "#aeefd5",
+        "--wts-adaptive-green200": "#76e4b8",
+        "--wts-adaptive-green300": "#3fd599",
+        "--wts-adaptive-green400": "#15c47e",
+        "--wts-adaptive-green50": "#f0faf6",
+        "--wts-adaptive-green500": "#03b26c",
+        "--wts-adaptive-green600": "#02a262",
+        "--wts-adaptive-green700": "#029359",
+        "--wts-adaptive-green800": "#028450",
+        "--wts-adaptive-green900": "#027648",
+        "--wts-adaptive-greenOpacity50": "rgba(21,196,126,0.15)",
+        "--wts-adaptive-grey100": "#f2f4f6",
+        "--wts-adaptive-grey200": "#e5e8eb",
+        "--wts-adaptive-grey300": "#d1d6db",
+        "--wts-adaptive-grey400": "#b0b8c1",
+        "--wts-adaptive-grey50": "#f9fafb",
+        "--wts-adaptive-grey500": "#8b95a1",
+        "--wts-adaptive-grey600": "#6b7684",
+        "--wts-adaptive-grey700": "#4e5968",
+        "--wts-adaptive-grey800": "#333d4b",
+        "--wts-adaptive-grey900": "#191f28",
+        "--wts-adaptive-greyBackground": "#f2f4f6",
+        "--wts-adaptive-greyOpacity100": "rgba(2,32,71,0.05)",
+        "--wts-adaptive-greyOpacity200": "rgba(0,27,55,0.1)",
+        "--wts-adaptive-greyOpacity300": "rgba(0,29,58,0.18)",
+        "--wts-adaptive-greyOpacity400": "rgba(0,25,54,0.31)",
+        "--wts-adaptive-greyOpacity50": "rgba(0,23,51,0.02)",
+        "--wts-adaptive-greyOpacity500": "rgba(3,24,50,0.46)",
+        "--wts-adaptive-greyOpacity600": "rgba(0,19,43,0.58)",
+        "--wts-adaptive-greyOpacity700": "rgba(3,18,40,0.7)",
+        "--wts-adaptive-greyOpacity800": "rgba(0,12,30,0.8)",
+        "--wts-adaptive-greyOpacity900": "rgba(2,9,19,0.91)",
+        "--wts-adaptive-hairlineBorder": "#e5e8eb",
+        "--wts-adaptive-layeredBackground": "#ffffff",
+        "--wts-adaptive-orange100": "#ffe0b0",
+        "--wts-adaptive-orange200": "#ffcd80",
+        "--wts-adaptive-orange300": "#ffbd51",
+        "--wts-adaptive-orange400": "#ffa927",
+        "--wts-adaptive-orange50": "#fff3e0",
+        "--wts-adaptive-orange500": "#fe9800",
+        "--wts-adaptive-orange600": "#fb8800",
+        "--wts-adaptive-orange700": "#f57800",
+        "--wts-adaptive-orange800": "#ed6700",
+        "--wts-adaptive-orange900": "#e45600",
+        "--wts-adaptive-purple100": "#edccf8",
+        "--wts-adaptive-purple200": "#da9bef",
+        "--wts-adaptive-purple300": "#c770e4",
+        "--wts-adaptive-purple400": "#b44bd7",
+        "--wts-adaptive-purple50": "#f9f0fc",
+        "--wts-adaptive-purple500": "#a234c7",
+        "--wts-adaptive-purple600": "#9128b4",
+        "--wts-adaptive-purple700": "#8222a2",
+        "--wts-adaptive-purple800": "#73228e",
+        "--wts-adaptive-purple900": "#65237b",
+        "--wts-adaptive-red100": "#ffd4d6",
+        "--wts-adaptive-red200": "#feafb4",
+        "--wts-adaptive-red300": "#fb8890",
+        "--wts-adaptive-red400": "#f66570",
+        "--wts-adaptive-red50": "#ffeeee",
+        "--wts-adaptive-red500": "#f04452",
+        "--wts-adaptive-red600": "#e42939",
+        "--wts-adaptive-red700": "#d22030",
+        "--wts-adaptive-red800": "#bc1b2a",
+        "--wts-adaptive-red900": "#a51926",
+        "--wts-adaptive-redOpacity100": "rgb(251,136,144,0.34)",
+        "--wts-adaptive-redOpacity200": "rgb(251,136,144,0.70)",
+        "--wts-adaptive-redOpacity300": "rgba(237,40,49,0.24)",
+        "--wts-adaptive-redOpacity50": "rgb(251,136,144,0.15)",
+        "--wts-adaptive-shadowLarge00": "rgba(2,32,71,0.05)",
+        "--wts-adaptive-shadowLarge01": "rgba(2,32,71,0.05)",
+        "--wts-adaptive-shadowLarge02": "rgba(0,23,51,0.02)",
+        "--wts-adaptive-shadowMedium00": "rgba(2,32,71,0.05)",
+        "--wts-adaptive-shadowMedium01": "rgba(2,32,71,0.05)",
+        "--wts-adaptive-shadowMedium02": "rgba(0,23,51,0.02)",
+        "--wts-adaptive-tableBackground": "#f9fafb",
+        "--wts-adaptive-teal100": "#bce9e9",
+        "--wts-adaptive-teal200": "#89d8d8",
+        "--wts-adaptive-teal300": "#58c7c7",
+        "--wts-adaptive-teal400": "#30b6b6",
+        "--wts-adaptive-teal50": "#edf8f8",
+        "--wts-adaptive-teal500": "#18a5a5",
+        "--wts-adaptive-teal600": "#109595",
+        "--wts-adaptive-teal700": "#0c8585",
+        "--wts-adaptive-teal800": "#097575",
+        "--wts-adaptive-teal900": "#076565",
+        "--wts-adaptive-yellow100": "#ffefbf",
+        "--wts-adaptive-yellow200": "#ffe69b",
+        "--wts-adaptive-yellow300": "#ffdd78",
+        "--wts-adaptive-yellow400": "#ffd158",
+        "--wts-adaptive-yellow50": "#fff9e7",
+        "--wts-adaptive-yellow500": "#ffc342",
+        "--wts-adaptive-yellow600": "#ffb331",
+        "--wts-adaptive-yellow700": "#faa131",
+        "--wts-adaptive-yellow800": "#ee8f11",
+        "--wts-adaptive-yellow900": "#dd7d02",
+        "--wts-adaptive-yellowOpacity100": "rgba(255,195,66,0.35)",
+        "--wts-adaptive-yellowOpacity200": "rgba(255,195,66,0.60)",
+        "--wts-adaptive-yellowOpacity50": "rgba(255,195,66,0.20)"
+      },
+      "font_faces": [
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "family": "Toss Product Sans",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "700"
+        }
+      ],
+      "font_sizes": [
+        {
+          "count": 735,
+          "value": "13px"
+        },
+        {
+          "count": 412,
+          "value": "12px"
+        },
+        {
+          "count": 56,
+          "value": "14px"
+        },
+        {
+          "count": 18,
+          "value": "15px"
+        },
+        {
+          "count": 2,
+          "value": "24px"
+        },
+        {
+          "count": 2,
+          "value": "18.72px"
+        },
+        {
+          "count": 1,
+          "value": "11px"
+        },
+        {
+          "count": 1,
+          "value": "18px"
+        },
+        {
+          "count": 1,
+          "value": "16px"
+        }
+      ],
+      "font_weights": [
+        {
+          "count": 906,
+          "value": "600"
+        },
+        {
+          "count": 299,
+          "value": "500"
+        },
+        {
+          "count": 12,
+          "value": "400"
+        },
+        {
+          "count": 11,
+          "value": "700"
+        }
+      ],
+      "fonts": [
+        {
+          "count": 1228,
+          "value": "\"Toss Product Sans\", Tossface, -apple-system, \"system-ui\", \"Bazier Square\", \"Noto Sans KR\", \"Segoe UI\", \"Apple SD Gothic Neo\", Roboto, \"Noto Sans KR\", \"Helvetica Neue\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+        }
+      ],
+      "max_widths": [
+        {
+          "count": 1,
+          "value": "1600px"
+        },
+        {
+          "count": 1,
+          "value": "260px"
+        },
+        {
+          "count": 1,
+          "value": "200px"
+        }
+      ],
+      "radii": [
+        {
+          "count": 291,
+          "value": "999px"
+        },
+        {
+          "count": 127,
+          "value": "7px"
+        },
+        {
+          "count": 110,
+          "value": "4px"
+        },
+        {
+          "count": 101,
+          "value": "8px 0px 0px 8px"
+        },
+        {
+          "count": 101,
+          "value": "0px 8px 8px 0px"
+        },
+        {
+          "count": 39,
+          "value": "1px"
+        },
+        {
+          "count": 35,
+          "value": "8px"
+        },
+        {
+          "count": 25,
+          "value": "10px"
+        },
+        {
+          "count": 23,
+          "value": "50%"
+        },
+        {
+          "count": 18,
+          "value": "5px"
+        }
+      ],
+      "shadows": [
+        {
+          "count": 88,
+          "value": "rgba(13, 25, 74, 0.02) 0px 0px 0px 0.5px inset"
+        },
+        {
+          "count": 39,
+          "value": "rgb(255, 255, 255) 0px 0px 0px 0.5px"
+        },
+        {
+          "count": 11,
+          "value": "rgba(7, 25, 76, 0.04) 0px 0px 0px 0.75px inset"
+        },
+        {
+          "count": 6,
+          "value": "rgba(0, 23, 51, 0.02) 0px 0px 0px 0.5px inset"
+        },
+        {
+          "count": 5,
+          "value": "rgba(0, 23, 51, 0.02) 0px 0px 0px 0.75px inset"
+        },
+        {
+          "count": 4,
+          "value": "rgba(255, 255, 255, 0.05) 0px 0px 0px 0.75px inset, rgba(7, 25, 76, 0.04) 0px 0px 0px 0.75px, rgba(3, 31, 63, 0.09) 0px 2px 4px 0px"
+        },
+        {
+          "count": 3,
+          "value": "rgba(13, 25, 74, 0.02) 0px 0px 0px 0.75px inset"
+        },
+        {
+          "count": 3,
+          "value": "rgba(0, 0, 0, 0.04) 0px 1px 1px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0.5px 0px, rgba(7, 25, 76, 0.04) 0px 0px 0px 0.75px, rgba(255, 255, 255, 0.96) 0px 0px 0px 0.75px inset"
+        }
+      ],
+      "spacing": [
+        {
+          "count": 3696,
+          "value": "8px"
+        },
+        {
+          "count": 637,
+          "value": "4px"
+        },
+        {
+          "count": 503,
+          "value": "2px"
+        },
+        {
+          "count": 339,
+          "value": "12px"
+        },
+        {
+          "count": 213,
+          "value": "1px"
+        },
+        {
+          "count": 188,
+          "value": "6px"
+        },
+        {
+          "count": 40,
+          "value": "-1px"
+        },
+        {
+          "count": 36,
+          "value": "4.1px"
+        },
+        {
+          "count": 28,
+          "value": "16px"
+        },
+        {
+          "count": 22,
+          "value": "1.9375px"
+        },
+        {
+          "count": 18,
+          "value": "1.55px"
+        },
+        {
+          "count": 13,
+          "value": "10px"
+        },
+        {
+          "count": 7,
+          "value": "-8px"
+        },
+        {
+          "count": 4,
+          "value": "24px"
+        },
+        {
+          "count": 4,
+          "value": "-5px"
+        },
+        {
+          "count": 3,
+          "value": "32px"
+        },
+        {
+          "count": 2,
+          "value": "7px"
+        },
+        {
+          "count": 1,
+          "value": "-152px"
+        },
+        {
+          "count": 1,
+          "value": "-32px"
+        },
+        {
+          "count": 1,
+          "value": "36px"
+        },
+        {
+          "count": 1,
+          "value": "100px"
+        },
+        {
+          "count": 1,
+          "value": "52px"
+        },
+        {
+          "count": 1,
+          "value": "40px"
+        }
+      ],
+      "text_colors": [
+        {
+          "count": 743,
+          "value": "#1a1f29e3"
+        },
+        {
+          "count": 189,
+          "value": "#de2b39"
+        },
+        {
+          "count": 154,
+          "value": "#2272eb"
+        },
+        {
+          "count": 57,
+          "value": "#161f2e9c"
+        },
+        {
+          "count": 25,
+          "value": "#4e5968"
+        },
+        {
+          "count": 20,
+          "value": "#121f3378"
+        },
+        {
+          "count": 8,
+          "value": "#e5e8eb"
+        },
+        {
+          "count": 8,
+          "value": "#e26d00"
+        },
+        {
+          "count": 7,
+          "value": "#333d4b"
+        },
+        {
+          "count": 5,
+          "value": "#8b95a1"
+        },
+        {
+          "count": 4,
+          "value": "#fdfdfee3"
+        },
+        {
+          "count": 3,
+          "value": "#f4f5f8"
+        },
+        {
+          "count": 1,
+          "value": "#6b7684"
+        },
+        {
+          "count": 1,
+          "value": "#727780"
+        },
+        {
+          "count": 1,
+          "value": "#181f2bc4"
+        },
+        {
+          "count": 1,
+          "value": "#333840"
+        }
+      ]
+    },
+    "files": [
+      "README.md",
+      "capture.json"
+    ],
+    "html_bytes": 0,
+    "output_directory": "/Users/jeongsikim/work/projects/quanteo/capture/toss-home",
+    "own_browser": false,
+    "screenshots": [
+      {
+        "css_width": 1440,
+        "cut": false,
+        "file": "screenshot-1440.png",
+        "height": 900,
+        "sha256": "754e7c90999d5e84214d52626394d60e884310bc6c7d0f7c003afb22c4f0859c",
+        "width": 1440
+      }
+    ],
+    "sign_in_page": false,
+    "signed_in": true,
+    "signed_in_site": "site-www.tossinvest.com_443",
+    "title": "토스증권",
+    "url": "https://www.tossinvest.com/"
+  },
+  "summary": "Captured https://www.tossinvest.com/: 1 screenshot(s), 900 outline items, 4 headings, 136 images, 400 links, 0 forms → /Users/jeongsikim/work/projects/quanteo/capture/toss-home.",
+  "confidence": "observed",
+  "authority": "our-run",
+  "environment": {
+    "clean_room": false,
+    "engine": "cdp",
+    "engine_version": "1.3",
+    "host": "macos-aarch64"
+  },
+  "limitations": [
+    {
+      "code": "one_state",
+      "message": "One state of the page: menus, dialogs and content behind interactions are not opened."
+    },
+    {
+      "code": "cross_origin_css",
+      "message": "CSS custom properties and breakpoints from cross-origin stylesheets can't be read."
+    },
+    {
+      "code": "signed_in",
+      "message": "Opened signed in with your saved sign-in for site-www.tossinvest.com_443: screenshots and page text may show your own account's data. If the site has ended that sign-in since, pages show their signed-out state."
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 1,
+    "total": 1
+  },
+  "locations": [
+    {
+      "kind": "url",
+      "value": "https://www.tossinvest.com/"
+    },
+    {
+      "kind": "path",
+      "value": "/Users/jeongsikim/work/projects/quanteo/capture/toss-home"
+    }
+  ],
+  "links": []
+}

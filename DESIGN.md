@@ -2,19 +2,19 @@
 name: Quanteo Dashboard
 description: 자동매매 봇 실시간 운용 대시보드
 colors:
-  canvas: "#0b0d11"
-  panel: "#12151b"
-  raised: "#1a1e26"
-  line: "#242933"
-  line-strong: "#3a4150"
-  ink: "#edeff3"
-  dim: "#a8afbc"
-  muted: "#828a99"
-  up: "#f55461"
-  down: "#4f96ff"
-  live: "#34d380"
-  warn: "#f5a623"
-  danger: "#ff6b35"
+  canvas: "#f2f4f6"
+  panel: "#ffffff"
+  raised: "#f2f4f6"
+  line: "#e5e8eb"
+  line-strong: "#d1d6db"
+  ink: "#191f28"
+  dim: "#4e5968"
+  muted: "#6b7684"
+  up: "#de2b39"
+  down: "#2272eb"
+  live: "#029359"
+  warn: "#c97c00"
+  danger: "#e65100"
 typography:
   hero-numeric:
     fontFamily: "Pretendard Variable, Pretendard, -apple-system, system-ui, sans-serif"
@@ -56,9 +56,10 @@ typography:
     fontFeatureSettings: "tabular-nums"
     note: "table과 .num 안의 숫자는 전역 고정폭"
 rounded:
-  sm: "4px"
-  md: "6px"
-  lg: "8px"
+  sm: "6px"
+  md: "8px"
+  lg: "16px"
+  pill: "999px"
 spacing:
   xs: "8px"
   sm: "12px"
@@ -115,6 +116,11 @@ components:
 ---
 
 # Design System: Quanteo Dashboard
+
+> **2026-12 토스증권 라이트 테마 적용.** 팔레트·모서리·표 리듬은 tossinvest.com 웹을 따른다 —
+> 회색 바닥(`canvas`) 위 흰 카드(`panel`, 16px 둥근 모서리, 테두리 대신 아주 옅은 그림자),
+> 텍스트형 상단 내비게이션, 흰 칩이 떠 있는 회색 세그먼트, 화면 맨 아래 지수 띠.
+> 아래 본문의 "다크·밤 11시" 서술은 이전 테마 기준이고, 색 축 원칙(크롬 무채색·시세/봇 상태 분리)은 그대로다.
 
 ## 1. Overview
 

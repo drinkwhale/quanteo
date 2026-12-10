@@ -88,7 +88,7 @@ export function SignalToaster({ logs, stockNames }: Props) {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="animate-[rise-in_0.2s_var(--ease-out)] rounded-lg border border-line-strong bg-raised px-4 py-3 shadow-xl shadow-black/50"
+          className="animate-[rise-in_0.2s_var(--ease-out)] rounded-2xl border border-line bg-panel px-4 py-3 shadow-xl shadow-black/10"
         >
           <div className={cn("text-sm font-bold", sideClass(t.side))}>
             {SIDE_LABEL[t.side]} 시그널

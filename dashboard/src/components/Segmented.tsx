@@ -25,7 +25,7 @@ export function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-md border border-line bg-canvas p-0.5"
+      className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-lg bg-canvas p-0.5"
     >
       {options.map((option) => {
         const isActive = option.value === value;
@@ -36,8 +36,10 @@ export function Segmented<T extends string>({
             aria-pressed={isActive}
             onClick={() => onChange(option.value)}
             className={cn(
-              "h-6 whitespace-nowrap rounded px-2.5 text-xs font-medium transition-colors duration-150",
-              isActive ? "bg-raised text-ink" : "text-muted hover:text-ink",
+              "h-7 whitespace-nowrap rounded-md px-3 text-xs transition-colors duration-150",
+              isActive
+                ? "bg-panel font-semibold text-ink shadow-[0_1px_2px_rgb(0_27_55/0.12)]"
+                : "font-medium text-muted hover:text-ink",
             )}
           >
             {option.label}

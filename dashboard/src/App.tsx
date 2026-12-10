@@ -94,7 +94,6 @@ export default function App() {
         streamConnected={connected}
         onAction={refetchStatus}
       />
-      <IndicesStrip indices={indices} error={indicesError} />
       <SignalToaster logs={logs} stockNames={stockNames} />
 
       <main className="min-h-0 flex-1 overflow-auto p-3">
@@ -166,6 +165,7 @@ export default function App() {
           {view === "watchlist" && <WatchlistPage />}
         </ErrorBoundary>
       </main>
+      <IndicesStrip indices={indices} error={indicesError} />
     </div>
   );
 }

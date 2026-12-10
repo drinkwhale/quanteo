@@ -10,26 +10,27 @@
        R G B 트리플릿이어야 Tailwind opacity modifier(/10, /40)가 생성된다 —
        hex로 바꾸면 에러 없이 클래스가 빌드에서 빠진다. */
 
-    /* 중립 — 푸른 기가 아주 살짝 도는 잉크 3단 레이어 */
-    --canvas: 11 13 17;
-    --panel: 18 21 27;
-    --raised: 26 30 38;
-    --line: 36 41 51;
-    --line-strong: 58 65 80;
-    --ink: 237 239 243;
-    --dim: 168 175 188;
-    --muted: 130 138 153;
+    /* 중립 — 토스증권 웹(tossinvest.com)의 라이트 팔레트: 회색 바닥 위에 흰 카드 */
+    --canvas: 242 244 246;
+    --panel: 255 255 255;
+    --raised: 242 244 246;
+    --line: 229 232 235;
+    --line-strong: 209 214 219;
+    --ink: 25 31 40;
+    --dim: 78 89 104;
+    /* 토스 grey600 — grey500(#8b95a1)은 흰 바탕에서 대비 4.5:1이 안 나와 한 단계 진하게 쓴다 */
+    --muted: 107 118 132;
 
-    /* 시세 축 — 국내 증시 관례: 상승·매수·이익=빨강, 하락·매도·손실=파랑 */
-    --up: 245 84 97;
-    --down: 79 150 255;
+    /* 시세 축 — 국내 증시 관례: 상승·매수·이익=빨강, 하락·매도·손실=파랑 (토스 본문 텍스트 색) */
+    --up: 222 43 57;
+    --down: 34 114 235;
 
     /* 봇 상태 축 — 시세 축과 절대 섞지 않는다.
        danger를 주황 쪽으로 뺀 이유: 화면 가득한 "상승 빨강"과 킬스위치가 같은 색이면
-       좋은 소식과 비상 정지가 구분되지 않는다. */
-    --live: 52 211 128;
-    --warn: 245 166 35;
-    --danger: 255 107 53;
+       좋은 소식과 비상 정지가 구분되지 않는다. 흰 바탕 대비를 위해 전부 한 톤 진하게. */
+    --live: 2 147 89;
+    --warn: 201 124 0;
+    --danger: 230 81 0;
 
     /* shadcn/ui 시맨틱 슬롯 — 컴포넌트를 추가하면 이 팔레트를 그대로 받는다 */
     --background: var(--canvas);
@@ -62,7 +63,7 @@
     --z-toast: 50;
     --z-tooltip: 60;
 
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   * {
@@ -139,13 +140,13 @@
 @layer components {
   /* 버튼 — 모양은 하나, 위험도만 색으로 구분한다 */
   .btn {
-    @apply inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-line-strong px-3
+    @apply inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent bg-ink/5 px-3
            text-xs font-semibold text-dim transition-colors duration-150
-           hover:bg-raised hover:text-ink active:bg-line
+           hover:bg-ink/10 hover:text-ink active:bg-ink/15
            disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent;
   }
   .btn-primary {
-    @apply border-ink bg-ink text-canvas hover:bg-dim hover:text-canvas active:bg-dim;
+    @apply border-ink bg-ink text-panel hover:bg-dim hover:text-panel active:bg-dim;
   }
   .btn-live {
     @apply border-live/40 bg-live/10 text-live hover:bg-live/20 hover:text-live;
@@ -161,27 +162,27 @@
   }
 
   .field {
-    @apply h-8 w-full rounded-md border border-line-strong bg-canvas px-2.5 text-xs text-ink
+    @apply h-8 w-full rounded-lg border border-transparent bg-canvas px-2.5 text-xs text-ink
            placeholder:text-muted transition-colors duration-150
-           hover:border-muted focus:border-ink focus:outline-none;
+           hover:border-line-strong focus:border-ink focus:bg-panel focus:outline-none;
   }
 
   /* 데이터 표 — 헤더는 패널 스크롤 안에서 고정 */
   .tbl {
-    @apply w-full border-collapse text-data;
+    @apply w-full border-collapse text-data font-medium;
   }
   .tbl th {
-    @apply sticky top-0 z-[1] whitespace-nowrap border-b border-line bg-panel px-3 py-2
+    @apply sticky top-0 z-[1] whitespace-nowrap border-b border-line bg-panel px-3 py-2.5
            text-left text-xs font-medium text-muted;
   }
   .tbl td {
-    @apply whitespace-nowrap border-b border-line/60 px-3 py-2 align-middle;
+    @apply whitespace-nowrap border-b border-line/60 px-3 py-3 align-middle;
   }
   .tbl tbody tr:last-child td {
     @apply border-b-0;
   }
   .tbl tbody tr {
-    @apply transition-colors duration-100 hover:bg-raised/60;
+    @apply transition-colors duration-100 hover:bg-raised/70;
   }
   .tbl .r {
     @apply text-right;

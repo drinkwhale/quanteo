@@ -1,0 +1,15 @@
+{
+  "id": "unk_9a35fdba9b77caf6",
+  "revision": 1,
+  "question": "토스증권 웹의 어두운(다크) 테마 색 값은 무엇인가? 지금은 기본 밝은 테마만 캡처했다.",
+  "severity": "low",
+  "domain": "general",
+  "status": "open",
+  "probes": [
+    "토스증권 웹 설정에서 다크 모드를 켜고 같은 페이지를 다시 캡처"
+  ],
+  "evidence_for": [
+    "ev_5c51492465bf549dda6193254e77c27a8c32584ae3acef119834c97f9bc6f476"
+  ],
+  "evidence_against": []
+}

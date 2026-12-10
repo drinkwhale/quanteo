@@ -83,8 +83,8 @@ export function ConfirmDialog({
       role="alertdialog"
       aria-labelledby="confirm-dialog-title"
       aria-describedby="confirm-dialog-message"
-      className="rounded-lg border border-line-strong bg-raised p-0 text-ink shadow-2xl shadow-black/60
-                 backdrop:bg-black/60 open:animate-[rise-in_0.18s_var(--ease-out)]"
+      className="rounded-2xl border-0 bg-panel p-0 text-ink shadow-2xl shadow-black/20
+                 backdrop:bg-black/40 open:animate-[rise-in_0.18s_var(--ease-out)]"
     >
       <div className="w-[22rem] max-w-[90vw] space-y-3 p-5">
         <h2 id="confirm-dialog-title" className="text-base font-semibold">

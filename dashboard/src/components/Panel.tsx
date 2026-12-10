@@ -30,12 +30,12 @@ export function Panel({
     <section
       aria-labelledby={titleId}
       className={cn(
-        "flex min-h-0 min-w-0 flex-col rounded-lg border border-line bg-panel",
+        "flex min-h-0 min-w-0 flex-col rounded-2xl bg-panel shadow-[0_1px_3px_rgb(0_27_55/0.05)]",
         className,
       )}
     >
-      <header className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-1.5">
-        <h2 id={titleId} className="text-sm font-semibold text-ink">
+      <header className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 px-5 pb-1 pt-3">
+        <h2 id={titleId} className="text-[15px] font-bold text-ink">
           {title}
         </h2>
         {meta !== undefined && (

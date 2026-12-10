@@ -1,0 +1,15 @@
+{
+  "id": "unk_cbcdbd7c24ed1711",
+  "revision": 1,
+  "question": "토스증권 전용 글꼴(Toss Product Sans)을 쓸 수 있는가? 사내 전용 글꼴이라 공개 배포본이 없다.",
+  "severity": "low",
+  "domain": "general",
+  "status": "open",
+  "probes": [
+    "글꼴 라이선스 확인"
+  ],
+  "evidence_for": [
+    "ev_5c51492465bf549dda6193254e77c27a8c32584ae3acef119834c97f9bc6f476"
+  ],
+  "evidence_against": []
+}

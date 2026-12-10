@@ -33,12 +33,12 @@ export function AppHeader({
 
   return (
     <header className="sticky top-0 z-[var(--z-sticky)] border-b border-line bg-panel">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2">
-        <span className="text-base font-bold tracking-tight text-ink">
+      <div className="flex min-h-14 flex-wrap items-center gap-x-6 gap-y-2 px-5 py-2">
+        <span className="text-lg font-extrabold tracking-tight text-ink">
           quanteo
         </span>
 
-        <nav aria-label="화면 전환" className="flex items-center gap-0.5">
+        <nav aria-label="화면 전환" className="flex items-center gap-1">
           {VIEWS.map((v) => {
             const isCurrent = v.id === view;
             return (
@@ -47,10 +47,10 @@ export function AppHeader({
                 href={`#${v.id}`}
                 aria-current={isCurrent ? "page" : undefined}
                 className={cn(
-                  "flex h-8 items-center whitespace-nowrap rounded-md px-3 text-data font-medium transition-colors duration-150",
+                  "flex h-9 items-center whitespace-nowrap rounded-lg px-3 text-[15px] transition-colors duration-150",
                   isCurrent
-                    ? "bg-raised text-ink"
-                    : "text-muted hover:bg-raised/60 hover:text-ink",
+                    ? "font-bold text-ink"
+                    : "font-medium text-muted hover:bg-raised hover:text-ink",
                 )}
               >
                 {v.label}
@@ -118,10 +118,8 @@ export function AppHeader({
                   : "모의투자 환경"
               }
               className={cn(
-                "inline-flex h-6 items-center whitespace-nowrap rounded border px-2 text-2xs font-bold",
-                isProd
-                  ? "border-danger/60 text-danger"
-                  : "border-line-strong text-dim",
+                "inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-2xs font-bold",
+                isProd ? "bg-danger/10 text-danger" : "bg-ink/5 text-dim",
               )}
             >
               {isProd ? "실전" : "모의"}
