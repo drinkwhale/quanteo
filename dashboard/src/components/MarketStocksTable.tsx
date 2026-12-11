@@ -7,6 +7,7 @@ import {
   trendClass,
 } from "../lib/format";
 import { cn } from "../lib/utils";
+import { chartHref } from "../lib/views";
 import { Panel } from "./Panel";
 import { Segmented } from "./Segmented";
 
@@ -94,8 +95,10 @@ export function MarketStocksTable({
             {stocks.map((stock, i) => (
               <tr key={stock.symbol}>
                 <td className="text-xs text-muted">{i + 1}</td>
-                <td className="font-semibold text-ink">
-                  {stockLabel(stock.symbol, stockNames)}
+                <td>
+                  <a href={chartHref(stock.symbol)} className="stock-link">
+                    {stockLabel(stock.symbol, stockNames)}
+                  </a>
                 </td>
                 <td className="r text-ink">
                   {fmtPrice(stock.price, marketOf(stock.symbol))}

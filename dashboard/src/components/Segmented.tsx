@@ -38,7 +38,7 @@ export function Segmented<T extends string>({
             className={cn(
               "h-7 whitespace-nowrap rounded-md px-3 text-xs transition-colors duration-150",
               isActive
-                ? "bg-panel font-semibold text-ink shadow-[0_1px_2px_rgb(0_27_55/0.12)]"
+                ? "bg-raised font-semibold text-ink"
                 : "font-medium text-muted hover:text-ink",
             )}
           >

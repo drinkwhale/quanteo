@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import { CandleItem, getCandles } from "../api/candles";
+import { sortCandles, type ChartInterval } from "../lib/candleInterval";
 
 interface UseCandlesOptions {
-  interval?: "1m" | "1d";
+  interval?: ChartInterval;
 }
+
+/** API 한 번에 받을 수 있는 최대 봉 수 — 120일 이동평균을 그리려면 최소 120봉이 필요하다 */
+const PAGE_SIZE = 200;
 
 // 결과가 없을 때 매번 새 []를 돌려주면 [candles]에 의존하는 차트가 렌더마다 다시 만들어진다
 const NO_CANDLES: CandleItem[] = [];
@@ -30,9 +34,11 @@ export function useCandles(
     if (!symbol || !key) return;
     let alive = true;
 
-    getCandles(symbol, interval)
+    getCandles(symbol, interval, PAGE_SIZE)
       .then((response) => {
-        if (alive) setResult({ key, candles: response.items, error: null });
+        if (alive) {
+          setResult({ key, candles: sortCandles(response.items), error: null });
+        }
       })
       .catch((err: unknown) => {
         if (!alive) return;

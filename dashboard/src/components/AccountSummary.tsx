@@ -9,6 +9,7 @@ import {
   trendClass,
 } from "../lib/format";
 import { cn } from "../lib/utils";
+import { chartHref } from "../lib/views";
 import { Panel } from "./Panel";
 import { Segmented } from "./Segmented";
 
@@ -250,9 +251,9 @@ export function AccountSummary({
               return (
                 <tr key={item.symbol}>
                   <td>
-                    <div className="font-semibold text-ink">
+                    <a href={chartHref(item.symbol)} className="stock-link">
                       {item.symbol_name}
-                    </div>
+                    </a>
                     <div className="font-mono text-2xs text-muted">
                       {item.symbol}
                     </div>

@@ -10,6 +10,7 @@ import {
   stockLabel,
 } from "../lib/format";
 import { cn } from "../lib/utils";
+import { chartHref } from "../lib/views";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Panel } from "./Panel";
 import { Segmented } from "./Segmented";
@@ -39,7 +40,9 @@ function StockName({
   const hasName = names.has(symbol);
   return (
     <>
-      <div className="font-semibold text-ink">{stockLabel(symbol, names)}</div>
+      <a href={chartHref(symbol)} className="stock-link">
+        {stockLabel(symbol, names)}
+      </a>
       {hasName && <div className="font-mono text-2xs text-muted">{symbol}</div>}
     </>
   );
