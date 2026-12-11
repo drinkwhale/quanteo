@@ -61,9 +61,19 @@ describe("useCandles", () => {
     expect(result.current.candles).toEqual([candle(2)]);
   });
 
-  it("getCandles에는 종목과 interval만 넘겨 기본값을 그대로 쓴다", () => {
+  it("일봉은 120일 이동평균이 그려지도록 최대치(200봉)를 받는다", () => {
     vi.mocked(getCandles).mockReturnValue(new Promise(() => {}));
     renderHook(() => useCandles("005930"));
-    expect(getCandles).toHaveBeenCalledWith("005930", "1d");
+    expect(getCandles).toHaveBeenCalledWith("005930", "1d", 200);
+  });
+
+  it("최신순으로 와도 차트가 그릴 수 있게 시간 오름차순으로 돌려준다", async () => {
+    const at = (iso: string, close: number) => ({ ...candle(close), timestamp: iso });
+    vi.mocked(getCandles).mockResolvedValue({
+      items: [at("2026-12-11", 3), at("2026-12-10", 2), at("2026-12-09", 1)],
+    });
+    const { result } = renderHook(() => useCandles("005930"));
+    await act(async () => {});
+    expect(result.current.candles.map((c) => c.close)).toEqual([1, 2, 3]);
   });
 });

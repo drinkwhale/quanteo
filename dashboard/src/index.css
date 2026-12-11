@@ -10,27 +10,27 @@
        R G B 트리플릿이어야 Tailwind opacity modifier(/10, /40)가 생성된다 —
        hex로 바꾸면 에러 없이 클래스가 빌드에서 빠진다. */
 
-    /* 중립 — 토스증권 웹(tossinvest.com)의 라이트 팔레트: 회색 바닥 위에 흰 카드 */
-    --canvas: 242 244 246;
-    --panel: 255 255 255;
-    --raised: 242 244 246;
-    --line: 229 232 235;
-    --line-strong: 209 214 219;
-    --ink: 25 31 40;
-    --dim: 78 89 104;
-    /* 토스 grey600 — grey500(#8b95a1)은 흰 바탕에서 대비 4.5:1이 안 나와 한 단계 진하게 쓴다 */
-    --muted: 107 118 132;
+    /* 중립 — 토스증권 다크 테마(차트 화면 스크린샷에서 추출): 거의 검정 바닥 위에 어두운 카드 */
+    --canvas: 16 16 19;
+    --panel: 23 23 28;
+    --raised: 44 44 53;
+    --line: 44 44 53;
+    --line-strong: 62 62 74;
+    --ink: 228 230 236;
+    --dim: 195 195 198;
+    /* 스크린샷에 보조 텍스트 표본이 없어 추정 — panel 위 대비 약 6:1 */
+    --muted: 142 142 150;
 
-    /* 시세 축 — 국내 증시 관례: 상승·매수·이익=빨강, 하락·매도·손실=파랑 (토스 본문 텍스트 색) */
-    --up: 222 43 57;
-    --down: 34 114 235;
+    /* 시세 축 — 국내 증시 관례: 상승·매수·이익=빨강, 하락·매도·손실=파랑 (토스 다크 캔들 색) */
+    --up: 222 82 87;
+    --down: 72 128 238;
 
     /* 봇 상태 축 — 시세 축과 절대 섞지 않는다.
        danger를 주황 쪽으로 뺀 이유: 화면 가득한 "상승 빨강"과 킬스위치가 같은 색이면
-       좋은 소식과 비상 정지가 구분되지 않는다. 흰 바탕 대비를 위해 전부 한 톤 진하게. */
-    --live: 2 147 89;
-    --warn: 201 124 0;
-    --danger: 230 81 0;
+       좋은 소식과 비상 정지가 구분되지 않는다. */
+    --live: 52 211 128;
+    --warn: 245 166 35;
+    --danger: 255 107 53;
 
     /* shadcn/ui 시맨틱 슬롯 — 컴포넌트를 추가하면 이 팔레트를 그대로 받는다 */
     --background: var(--canvas);
@@ -63,7 +63,7 @@
     --z-toast: 50;
     --z-tooltip: 60;
 
-    color-scheme: light;
+    color-scheme: dark;
   }
 
   * {
@@ -182,10 +182,15 @@
     @apply border-b-0;
   }
   .tbl tbody tr {
-    @apply transition-colors duration-100 hover:bg-raised/70;
+    @apply transition-colors duration-100 hover:bg-raised/50;
   }
   .tbl .r {
     @apply text-right;
+  }
+
+  /* 표 안의 종목명 — 누르면 그 종목 차트 화면으로 간다 */
+  .stock-link {
+    @apply block w-fit font-semibold text-ink underline-offset-2 hover:underline;
   }
 
   /* 패널 본문에 깔리는 상태 문구(빈 상태·로딩·에러) */

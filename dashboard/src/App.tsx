@@ -18,7 +18,7 @@ import { usePositions } from "./hooks/usePositions";
 import { useStatus } from "./hooks/useStatus";
 import { useStockNames } from "./hooks/useStockNames";
 import { useStream } from "./hooks/useStream";
-import { VIEWS, type ViewId } from "./lib/views";
+import { parseHash, VIEWS } from "./lib/views";
 import { StockDetail } from "./pages/StockDetail";
 import { StrategyPage } from "./pages/Strategy";
 import { WatchlistPage } from "./pages/WatchlistPage";
@@ -29,13 +29,14 @@ function subscribeHash(onChange: () => void) {
   return () => window.removeEventListener("hashchange", onChange);
 }
 
-function readView(): ViewId {
-  const hash = window.location.hash.slice(1);
-  return VIEWS.find((v) => v.id === hash)?.id ?? "desk";
+function readHash(): string {
+  return window.location.hash;
 }
 
 export default function App() {
-  const view = useSyncExternalStore(subscribeHash, readView);
+  const { view, symbol: chartSymbol } = parseHash(
+    useSyncExternalStore(subscribeHash, readHash),
+  );
 
   const {
     status,
@@ -148,7 +149,11 @@ export default function App() {
           )}
 
           {view === "chart" && (
-            <StockDetail recentSymbols={mySymbols} stockNames={stockNames} />
+            <StockDetail
+              symbol={chartSymbol}
+              recentSymbols={mySymbols}
+              stockNames={stockNames}
+            />
           )}
 
           {view === "bot" && (
