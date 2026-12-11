@@ -14,5 +14,7 @@ describe("parseHash", () => {
     expect(parseHash("#bot/005930")).toEqual({ view: "bot", symbol: null });
     expect(parseHash("#nope")).toEqual({ view: "desk", symbol: null });
     expect(parseHash("")).toEqual({ view: "desk", symbol: null });
+    // 잘못 인코딩된 종목은 예외 대신 종목 없음으로
+    expect(parseHash("#chart/%E0%A4")).toEqual({ view: "chart", symbol: null });
   });
 });

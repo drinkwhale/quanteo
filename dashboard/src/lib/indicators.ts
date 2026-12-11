@@ -39,7 +39,8 @@ export function cci(
     let dev = 0;
     for (let j = i + 1 - period; j <= i; j++) dev += Math.abs(tp[j] - mean);
     dev /= period;
-    return dev === 0 ? 0 : (value - mean) / (0.015 * dev);
+    // 같은 값의 평균도 부동소수 오차로 dev가 0이 아닌 아주 작은 수가 된다 — 상대 오차로 0 판정
+    return dev <= 1e-9 * Math.abs(mean) ? 0 : (value - mean) / (0.015 * dev);
   });
 }
 

@@ -6,6 +6,7 @@ import { SymbolQuickPick } from "../components/chart/SymbolQuickPick";
 import { useCandles } from "../hooks/useCandles";
 import { useStockNames } from "../hooks/useStockNames";
 import { INTERVAL_OPTIONS, type ChartInterval } from "../lib/candleInterval";
+import { marketOf } from "../lib/format";
 import { chartHref } from "../lib/views";
 
 interface StockDetailProps {
@@ -15,10 +16,6 @@ interface StockDetailProps {
   recentSymbols: string[];
   stockNames: Map<string, string>;
 }
-
-// 국내 종목코드는 6자리 숫자 — 그 밖(AAPL 등)은 해외로 보고 달러로 표기한다
-const marketOf = (symbol: string) =>
-  /^\d{6}$/.test(symbol) ? "domestic" : "overseas";
 
 export function StockDetail({
   symbol,

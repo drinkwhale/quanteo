@@ -23,6 +23,11 @@ describe("cci", () => {
     const same = { high: 5, low: 5, close: 5 };
     expect(cci([same, same], 2)).toEqual([null, 0]);
   });
+
+  it("딱 떨어지지 않는 같은 값이 이어져도 부동소수 오차로 값이 튀지 않고 0", () => {
+    const flat = { high: 99.9, low: 99.9, close: 99.9 };
+    expect(cci(Array(14).fill(flat), 14)[13]).toBe(0);
+  });
 });
 
 describe("stochastic", () => {

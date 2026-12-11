@@ -14,6 +14,10 @@ export const INTERVAL_OPTIONS: readonly {
 /** 시간 오름차순 정렬 + 같은 시각 중복 제거 — 차트 라이브러리는 시각이 엄격히 증가해야 그린다. */
 export function sortCandles(candles: readonly CandleItem[]): CandleItem[] {
   const byTime = new Map<number, CandleItem>();
-  for (const c of candles) byTime.set(new Date(c.timestamp).getTime(), c);
+  for (const c of candles) {
+    const t = new Date(c.timestamp).getTime();
+    // 해석 못 하는 시각은 차트가 거부하므로 버린다
+    if (Number.isFinite(t)) byTime.set(t, c);
+  }
   return [...byTime.entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => c);
 }

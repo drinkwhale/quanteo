@@ -20,7 +20,15 @@ export function parseHash(hash: string): {
 } {
   const [id, rawSymbol] = hash.replace(/^#/, "").split("/", 2);
   const view = VIEWS.find((v) => v.id === id)?.id ?? "desk";
-  const symbol =
-    view === "chart" && rawSymbol ? decodeURIComponent(rawSymbol) : null;
-  return { view, symbol };
+  return { view, symbol: view === "chart" ? decodeSymbol(rawSymbol) : null };
+}
+
+// 손으로 고친 URL(#chart/%E0%A4)이 렌더 중 URIError로 화면 전체를 죽이지 않게 한다
+function decodeSymbol(raw: string | undefined): string | null {
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
 }

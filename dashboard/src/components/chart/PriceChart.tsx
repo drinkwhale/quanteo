@@ -49,7 +49,8 @@ function token(name: string, alpha = 1): string {
   return `rgba(${rgb}, ${alpha})`;
 }
 
-// 차트 라이브러리는 시각을 UTC로 그린다 — 로컬(한국) 시각으로 보이도록 오프셋만큼 민다
+// 차트 라이브러리는 시각을 UTC로 그린다 — 로컬(한국) 시각으로 보이도록 오프셋만큼 민다.
+// shortcut: 브라우저 시간대 기준이라 한국 밖(특히 서머타임 지역)에서 열면 날짜·시각이 어긋난다. 그럴 일이 생기면 Asia/Seoul 고정으로 바꿀 것
 const toChartTime = (iso: string): UTCTimestamp => {
   const d = new Date(iso);
   return ((d.getTime() - d.getTimezoneOffset() * 60_000) /
@@ -245,7 +246,6 @@ export function PriceChart({
 
   useEffect(() => {
     if (!containerRef.current) return;
-    setHovered(null);
 
     // autoSize: 컨테이너 크기를 ResizeObserver로 따라간다 — 수동 resize 리스너 불필요
     const chart = createChart(containerRef.current, {
@@ -305,7 +305,11 @@ export function PriceChart({
     );
   }
 
-  const shown = hovered ?? candles[candles.length - 1];
+  // 종목·주기를 바꾸면 이전 데이터의 봉은 범례에 남기지 않는다 (effect에서 상태를 지우는 대신 렌더에서 판정)
+  const shown =
+    hovered && candles.includes(hovered)
+      ? hovered
+      : candles[candles.length - 1];
 
   return (
     <div className="relative h-full min-h-[560px]">
