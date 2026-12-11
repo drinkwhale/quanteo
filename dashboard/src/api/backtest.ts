@@ -1,9 +1,10 @@
 // 백테스트 Control API 클라이언트
+import { fetchWithTimeout } from "./client";
 
 const BASE = "/api";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetchWithTimeout(`${BASE}${path}`, {
     headers: { "Content-Type": "application/json" },
     ...init,
   });

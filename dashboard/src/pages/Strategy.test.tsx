@@ -1,68 +1,49 @@
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api } from "../api/client";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { BotStatus } from "../api/types";
 import { StrategyPage } from "./Strategy";
 
-// T087 완료조건: 킬스위치 클릭 → dialog 열림 → 확인 → API 호출, ESC → dialog 닫힘 + API 미호출
-vi.mock("../api/client", () => ({
-  api: {
-    kill: vi.fn(),
-  },
+vi.mock("../api/backtest", () => ({
+  backtestApi: { run: vi.fn(), status: vi.fn() },
+  pollUntilDone: vi.fn(),
 }));
 
-describe("StrategyPage 킬스위치 확인 다이얼로그", () => {
-  beforeEach(() => {
-    vi.mocked(api.kill).mockReset();
+const PAUSED: BotStatus = {
+  running: true,
+  halt_level: "pause",
+  env: "vps",
+  market: "domestic",
+  uptime_seconds: 60,
+  started_at: null,
+};
+
+function renderPage(isStale: boolean) {
+  return render(
+    <StrategyPage
+      status={PAUSED}
+      isStale={isStale}
+      risk={null}
+      logs={[]}
+      connected
+      stockNames={new Map()}
+    />,
+  );
+}
+
+describe("StrategyPage 운용 상태", () => {
+  it("최신 상태면 해당 단계를 '현재 단계'로 표시한다", () => {
+    renderPage(false);
+
+    expect(screen.getByText("현재 단계")).toBeInTheDocument();
+    expect(screen.queryByText("마지막 확인 값")).toBeNull();
+    expect(document.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
   });
 
-  it("킬스위치 클릭 → dialog 열림 → 확인 클릭 → kill API 호출", async () => {
-    vi.mocked(api.kill).mockResolvedValue({ success: true, message: "완료" });
-    const user = userEvent.setup();
-    const onKill = vi.fn();
+  it("stale이면 '마지막 확인 값'으로 바꾸고 현재 단계를 단정하지 않는다", () => {
+    renderPage(true);
 
-    render(
-      <StrategyPage
-        logs={[]}
-        positions={[]}
-        stockNames={new Map()}
-        onKill={onKill}
-      />,
-    );
-
-    const dialog = document.querySelector("dialog") as HTMLDialogElement;
-    expect(dialog.hasAttribute("open")).toBe(false);
-
-    await user.click(screen.getByRole("button", { name: "킬스위치" }));
-    expect(dialog.hasAttribute("open")).toBe(true);
-
-    await user.click(screen.getByRole("button", { name: "킬스위치 활성화" }));
-
-    await waitFor(() => expect(api.kill).toHaveBeenCalledTimes(1));
-    expect(onKill).toHaveBeenCalledTimes(1);
-  });
-
-  it("ESC(cancel 이벤트) → dialog 닫힘 + kill API 미호출", async () => {
-    const user = userEvent.setup();
-
-    render(
-      <StrategyPage
-        logs={[]}
-        positions={[]}
-        stockNames={new Map()}
-        onKill={vi.fn()}
-      />,
-    );
-
-    await user.click(screen.getByRole("button", { name: "킬스위치" }));
-
-    const dialog = document.querySelector("dialog") as HTMLDialogElement;
-    expect(dialog.hasAttribute("open")).toBe(true);
-
-    // jsdom은 native ESC → cancel 이벤트를 자동 발생시키지 않으므로 수동 dispatch
-    fireEvent(dialog, new Event("cancel", { cancelable: true }));
-
-    await waitFor(() => expect(dialog.hasAttribute("open")).toBe(false));
-    expect(api.kill).not.toHaveBeenCalled();
+    expect(screen.getByText("마지막 확인 값")).toBeInTheDocument();
+    expect(screen.queryByText("현재 단계")).toBeNull();
+    expect(document.querySelectorAll('[aria-current="step"]')).toHaveLength(0);
   });
 });

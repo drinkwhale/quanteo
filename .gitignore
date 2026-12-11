@@ -177,3 +177,14 @@ dashboard/dist/
 .claude-flow/
 .swarm/
 ruvector.db
+agentdb.rvf
+agentdb.rvf.lock
+
+# Craft Anything 세션 산출물 (세션 로그·사이트 캡처 — 로그인 화면이 담길 수 있어 커밋 금지)
+agent-session.jsonl
+craft.json
+feed.json
+usage.json
+inbox/
+investigation.cany/
+capture/

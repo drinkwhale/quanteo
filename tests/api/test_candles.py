@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
 
-from core.marketdata.models import Candle
+from core.adapters.toss.models import TossCandle
 from core.api.app import create_app
 from core.api.deps import AppContainer
 from core.events.bus import EventBus
@@ -49,25 +50,23 @@ def test_candles_returns_200_with_data(client_with_broker):
     """정상 응답 — 캔들 데이터 반환."""
     client, mock_broker = client_with_broker
     candles = [
-        Candle(
-            symbol="005930",
-            open=100.0,
-            high=105.0,
-            low=99.0,
-            close=102.0,
+        TossCandle(
+            open_price=Decimal("100.0"),
+            high_price=Decimal("105.0"),
+            low_price=Decimal("99.0"),
+            close_price=Decimal("102.0"),
             volume=1000,
             timestamp=datetime(2024, 1, 1, 9, 30),
-            market="domestic",
+            currency="KRW",
         ),
-        Candle(
-            symbol="005930",
-            open=102.0,
-            high=110.0,
-            low=100.0,
-            close=108.0,
+        TossCandle(
+            open_price=Decimal("102.0"),
+            high_price=Decimal("110.0"),
+            low_price=Decimal("100.0"),
+            close_price=Decimal("108.0"),
             volume=2000,
             timestamp=datetime(2024, 1, 2, 9, 30),
-            market="domestic",
+            currency="KRW",
         ),
     ]
 
@@ -127,15 +126,14 @@ def test_candles_accepts_before_parameter(client_with_broker):
     """before 파라미터 전달 — 시그니처 검증."""
     client, mock_broker = client_with_broker
     candles = [
-        Candle(
-            symbol="005930",
-            open=100.0,
-            high=100.0,
-            low=100.0,
-            close=100.0,
+        TossCandle(
+            open_price=Decimal("100.0"),
+            high_price=Decimal("100.0"),
+            low_price=Decimal("100.0"),
+            close_price=Decimal("100.0"),
             volume=0,
             timestamp=datetime(2024, 1, 1),
-            market="domestic",
+            currency="KRW",
         )
     ]
 
@@ -167,15 +165,14 @@ def test_candles_response_structure(client_with_broker):
     """응답 구조 검증 — CandleList 형식."""
     client, mock_broker = client_with_broker
     candles = [
-        Candle(
-            symbol="005930",
-            open=100.0,
-            high=105.0,
-            low=99.0,
-            close=102.0,
+        TossCandle(
+            open_price=Decimal("100.0"),
+            high_price=Decimal("105.0"),
+            low_price=Decimal("99.0"),
+            close_price=Decimal("102.0"),
             volume=1000,
             timestamp=datetime(2024, 1, 1, 9, 30),
-            market="domestic",
+            currency="KRW",
         )
     ]
 

@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from "./client";
+
 /**
  * 캔들(OHLCV) 데이터 항목
  */
@@ -39,8 +41,9 @@ function validateCandleParams(
   interval: "1m" | "1d",
   count: number,
 ): void {
-  if (!symbol || !/^\d{6}$/.test(symbol)) {
-    throw new Error("종목코드는 6자리 숫자여야 합니다");
+  // 백엔드 SYMBOL_PATTERN(core/api/routes/candles.py)과 같은 규칙 — 해외 티커(AAPL)도 통과해야 한다
+  if (!symbol || !/^[A-Za-z0-9-]{1,20}$/.test(symbol)) {
+    throw new Error("종목 심볼은 영문·숫자·하이픈 1~20자여야 합니다");
   }
 
   if (!["1m", "1d"].includes(interval)) {
@@ -94,7 +97,7 @@ function validateCandleResponse(data: unknown): asserts data is CandleList {
 /**
  * Toss OpenAPI에서 캔들 데이터 조회
  *
- * @param symbol 종목코드 (6자리 숫자, 예: "005930")
+ * @param symbol 종목 심볼 (예: "005930", "AAPL")
  * @param interval 시간단위 ("1m" | "1d")
  * @param count 조회 개수 (1~200, 기본값 100)
  * @param before 조회 종료 시점 (ISO 8601, 선택사항)
@@ -127,7 +130,7 @@ export async function getCandles(
   const url = `/api/candles?${params.toString()}`;
 
   try {
-    const response = await fetch(url);
+    const response = await fetchWithTimeout(url);
 
     if (!response.ok) {
       let details: unknown;

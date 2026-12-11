@@ -13,7 +13,10 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-import opendartreader as OpenDartReader
+try:
+    from opendartreader import OpenDartReader  # 0.3+ (Python 3.13+에서 잠기는 버전)
+except ImportError:  # 0.2.x (Python 3.12, Docker): 모듈이 sys.modules를 클래스로 자체 치환한다
+    import OpenDartReader  # type: ignore[no-redef]  # noqa: N813
 import pandas as pd
 import pytz
 
