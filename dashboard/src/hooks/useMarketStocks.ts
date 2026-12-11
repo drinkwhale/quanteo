@@ -30,44 +30,37 @@ export function useMarketStocks(
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
-  const fetchMarketStocks = async (sort: MarketSort) => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetchWithTimeout(
-        `/api/market-stocks?sort_by=${sort}&limit=10`,
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+  // 정렬 변경·주기 갱신을 한 effect로 묶는다 — 정렬이 바뀌면 이전 정렬의 늦은 응답은 alive=false로 버려진다
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const response = await fetchWithTimeout(
+          `/api/market-stocks?sort_by=${sortBy}&limit=10`,
+        );
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        if (!alive) return;
+        setStocks(data.data || []);
+        setLastUpdated(data.timestamp);
+      } catch (err) {
+        if (!alive) return;
+        setError(err instanceof Error ? err.message : "마켓 데이터 조회 실패");
+        setStocks([]);
+      } finally {
+        if (alive) setIsLoading(false);
       }
-
-      const data = await response.json();
-      setStocks(data.data || []);
-      setLastUpdated(data.timestamp);
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "마켓 데이터 조회 실패";
-      setError(message);
-      setStocks([]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // 초기 로드 및 정렬 변경 시
-  useEffect(() => {
-    fetchMarketStocks(sortBy);
-  }, [sortBy]);
-
-  // 주기적 갱신
-  useEffect(() => {
-    const timer = setInterval(() => {
-      fetchMarketStocks(sortBy);
-    }, pollInterval);
-
-    return () => clearInterval(timer);
+    };
+    load();
+    const timer = setInterval(load, pollInterval);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
   }, [sortBy, pollInterval]);
 
   return {

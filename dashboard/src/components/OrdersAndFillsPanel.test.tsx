@@ -80,6 +80,9 @@ describe("OrdersAndFillsPanel", () => {
     renderPanel({ orders: [order({})], onRefetch });
 
     await user.click(screen.getByRole("button", { name: "주문 취소" }));
+    // 확인 전에는 호출하지 않는다
+    expect(api.cancelOrder).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "취소 실행" }));
 
     await waitFor(() => expect(api.cancelOrder).toHaveBeenCalledWith("b-1"));
     expect(onRefetch).toHaveBeenCalledTimes(1);
@@ -91,6 +94,7 @@ describe("OrdersAndFillsPanel", () => {
     renderPanel({ orders: [order({})] });
 
     await user.click(screen.getByRole("button", { name: "주문 취소" }));
+    await user.click(screen.getByRole("button", { name: "취소 실행" }));
 
     await waitFor(() =>
       expect(screen.getByText(/400 이미 체결됨/)).toBeInTheDocument(),
@@ -112,6 +116,7 @@ describe("OrdersAndFillsPanel", () => {
     renderPanel({ orders: [order({})] });
 
     await user.click(screen.getByRole("button", { name: "주문 취소" }));
+    await user.click(screen.getByRole("button", { name: "취소 실행" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("주문 취소 실패 — 400 이미 체결됨");
@@ -124,6 +129,7 @@ describe("OrdersAndFillsPanel", () => {
     renderPanel({ orders: [order({})], ordersError: "500 down" });
 
     await user.click(screen.getByRole("button", { name: "주문 취소" }));
+    await user.click(screen.getByRole("button", { name: "취소 실행" }));
 
     await screen.findByText(/주문 취소 실패 — 400 이미 체결됨/);
     expect(screen.getByText(/주문 조회 실패 — 500 down/)).toBeInTheDocument();
@@ -135,6 +141,7 @@ describe("OrdersAndFillsPanel", () => {
     renderPanel({ orders: [order({})] });
 
     await user.click(screen.getByRole("button", { name: "주문 취소" }));
+    await user.click(screen.getByRole("button", { name: "취소 실행" }));
     await screen.findByText(/주문 취소 실패/);
     await user.click(screen.getByRole("button", { name: /체결내역/ }));
 
@@ -149,6 +156,7 @@ describe("OrdersAndFillsPanel", () => {
     renderPanel({ orders: [order({})] });
 
     await user.click(screen.getByRole("button", { name: "주문 취소" }));
+    await user.click(screen.getByRole("button", { name: "취소 실행" }));
     await screen.findByText(/주문 취소 실패/);
     await user.click(
       screen.getByRole("button", { name: "주문·체결 새로고침" }),

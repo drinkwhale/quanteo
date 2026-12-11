@@ -67,7 +67,7 @@ export function StockDetail({ recentSymbols, stockNames }: StockDetailProps) {
           <PriceChart candles={candles} isLoading={isLoading} error={error} />
         ) : (
           <p className="state-msg">
-            왼쪽에서 종목을 고르거나 6자리 종목코드로 조회하면 캔들 차트가
+            왼쪽에서 종목을 고르거나 종목코드(예: 005930, AAPL)로 조회하면 캔들 차트가
             표시됩니다.
           </p>
         )}

@@ -10,6 +10,7 @@ import {
   stockLabel,
 } from "../lib/format";
 import { cn } from "../lib/utils";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Panel } from "./Panel";
 import { Segmented } from "./Segmented";
 
@@ -68,8 +69,11 @@ export function OrdersAndFillsPanel({
   const [tab, setTab] = useState<Tab>("open");
   const [actionError, setActionError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
+  // 실주문 취소라 봇 제어 버튼과 같이 한 번 더 확인받는다
+  const [confirmId, setConfirmId] = useState<string | null>(null);
 
   async function handleCancel(orderId: string) {
+    setConfirmId(null);
     setCancelling(orderId);
     setActionError(null);
     try {
@@ -209,7 +213,7 @@ export function OrdersAndFillsPanel({
                           <button
                             type="button"
                             disabled={cancelling === brokerId}
-                            onClick={() => handleCancel(brokerId)}
+                            onClick={() => setConfirmId(brokerId)}
                             className="btn h-7 px-2.5"
                           >
                             {cancelling === brokerId ? "취소 중…" : "주문 취소"}
@@ -266,6 +270,15 @@ export function OrdersAndFillsPanel({
             </tbody>
           </table>
         ))}
+      <ConfirmDialog
+        open={confirmId !== null}
+        title="주문 취소"
+        message={`주문 ${confirmId ?? ""}을(를) 취소합니다. 체결되지 않은 수량이 브로커에서 취소됩니다.`}
+        confirmLabel="취소 실행"
+        confirmVariant="danger"
+        onConfirm={() => confirmId && handleCancel(confirmId)}
+        onCancel={() => setConfirmId(null)}
+      />
     </Panel>
   );
 }
