@@ -12,7 +12,6 @@ import pytest
 from core.marketdata.models import Candle
 from core.strategy.indicators.head_shoulders import detect_head_shoulders
 
-
 # ============================================================================
 # 픽스처 헬퍼
 # ============================================================================
@@ -206,9 +205,8 @@ def test_override_sells_regardless_of_score():
     from unittest.mock import MagicMock
 
     from core.marketdata.models import Tick
-    from core.strategy.base import MarketContext
+    from core.strategy.base import MarketContext, SignalSide
     from core.strategy.plugins.cci_bbc_strategy import CciBbcStrategy
-    from core.strategy.base import SignalSide
 
     # 헤드앤숄더 패턴 캔들
     hs_candles = _head_shoulders_candles(vol_confirms=True)
