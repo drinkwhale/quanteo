@@ -1,16 +1,16 @@
 """KRX Open API 기반 시세 수집기 (공식 API).
 
-KRX 정보데이터시스템(openapi.krx.co.kr)을 통해
+KRX Open API(data-dbg.krx.co.kr, 키 발급은 openapi.krx.co.kr)를 통해
 코스피/코스닥 전 종목의 시세 데이터를 조회합니다.
 
 Reference: https://openapi.krx.co.kr/
-Auth: AUTH_KEY 헤더에 API 인증키 포함
+Auth: AUTH_KEY 헤더에 API 인증키 포함. 키 발급과 별개로 서비스(유가증권/코스닥
+      일별매매정보)마다 이용신청·승인이 필요하다 — 미승인 시 401.
 """
 
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 from pathlib import Path
 from typing import Any
@@ -21,7 +21,8 @@ import requests
 logger = logging.getLogger(__name__)
 
 _DEFAULT_CACHE_DIR = Path("screener/data/cache")
-_KRX_API_BASE = "https://openapi.krx.co.kr/api"
+_KRX_API_BASE = "https://data-dbg.krx.co.kr/svc/apis"
+_NUMERIC_COLS = ("close", "volume", "trading_value", "market_cap", "shares_outstanding")
 _REQUEST_TIMEOUT = 10
 
 
@@ -39,7 +40,7 @@ class KrxOpenApiClient:
         self._api_key = api_key
         self._cache_dir = Path(cache_dir)
         self._session = requests.Session()
-        self._session.headers.update({"AUTH_KEY": self._api_key, "Content-Type": "application/json"})
+        self._session.headers.update({"AUTH_KEY": self._api_key})
 
     async def fetch_universe(self, date: str) -> pd.DataFrame:
         """코스피+코스닥 전 종목의 일별 매매 정보를 조회한다.
@@ -48,7 +49,8 @@ class KrxOpenApiClient:
             date: 조회 일자 (YYYYMMDD).
 
         Returns:
-            DataFrame with columns: ticker, name, market, close, volume, market_cap, shares_outstanding.
+            DataFrame with columns: ticker, name, market, close, volume, trading_value,
+            market_cap, shares_outstanding.
         """
         cache_path = self._cache_dir / f"{date}_krx_universe.parquet"
         if cache_path.exists():
@@ -104,10 +106,9 @@ class KrxOpenApiClient:
 
         for endpoint, market_name in endpoints:
             try:
-                url = f"{_KRX_API_BASE}/{endpoint}"
-                payload = {"basDd": date}
-
-                resp = self._session.post(url, data=json.dumps(payload), timeout=_REQUEST_TIMEOUT)
+                resp = self._session.get(
+                    f"{_KRX_API_BASE}/{endpoint}", params={"basDd": date}, timeout=_REQUEST_TIMEOUT
+                )
                 resp.raise_for_status()
 
                 data = resp.json()
@@ -124,13 +125,18 @@ class KrxOpenApiClient:
                     "ISU_NM": "name",
                     "TDD_CLSPRC": "close",
                     "ACC_TRDVOL": "volume",
+                    "ACC_TRDVAL": "trading_value",
                     "MKTCAP": "market_cap",
                     "LIST_SHRS": "shares_outstanding",
                 })
                 df["market"] = market_name
 
-                required_cols = ["ticker", "name", "market", "close", "volume", "market_cap", "shares_outstanding"]
+                required_cols = ["ticker", "name", "market", *_NUMERIC_COLS]
                 df = df[[col for col in required_cols if col in df.columns]]
+                # 숫자도 문자열("1,234" 포함)로 오므로 필터 비교 전에 숫자로 바꿔둔다
+                for col in _NUMERIC_COLS:
+                    if col in df.columns:
+                        df[col] = pd.to_numeric(df[col].astype(str).str.replace(",", ""), errors="coerce")
                 frames.append(df)
 
                 logger.info("KRX %s: %d stocks", market_name, len(df))
