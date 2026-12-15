@@ -47,7 +47,7 @@ class TestScreenerConfig:
 
         config = ScreenerConfig.from_yaml(path)
 
-        assert config.min_market_cap == 50_000_000_000
+        assert config.min_market_cap == 500_000_000_000
 
 
 class TestFilterUniverse:

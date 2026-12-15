@@ -27,7 +27,7 @@ _DEFAULT_SETTINGS_PATH = "screener/config/settings.yaml"
 class ScreenerConfig:
     """settings.yaml `universe` 섹션."""
 
-    min_market_cap: float = 50_000_000_000
+    min_market_cap: float = 500_000_000_000
     min_avg_trading_value_20d: float = 500_000_000
     exclude_administrative: bool = True
 
