@@ -111,9 +111,19 @@ class TestDailyJobRun:
         job, mocks = _make_job(store=store)
         await job.run(date="20260520")
 
-        store.upsert_watchlist.assert_awaited_once_with(
-            symbol="005930", name="삼성전자", score_snapshot={}
-        )
+        store.upsert_watchlist.assert_awaited_once()
+        kwargs = store.upsert_watchlist.call_args.kwargs
+        assert kwargs["symbol"] == "005930"
+        assert kwargs["name"] == "삼성전자"
+
+    @pytest.mark.asyncio
+    async def test_watchlist_uses_ranking_name_when_llm_summary_missing(self) -> None:
+        store = AsyncMock()
+        job, mocks = _make_job(store=store)
+        mocks["analyst"].summarize_batch.return_value = {}
+        await job.run(date="20260520")
+
+        assert store.upsert_watchlist.call_args.kwargs["name"] == "삼성전자"
 
     @pytest.mark.asyncio
     async def test_runs_without_notifier(self) -> None:

@@ -214,15 +214,13 @@ class DailyJob:
         self.last_summaries = summaries
 
         # 6) 워치리스트 자동 등록 — Telegram 발송보다 먼저 해서 발송 실패와 무관하게 남긴다.
+        #    이름·스코어는 랭킹 결과에서 가져와 LLM 요약 누락과도 무관하게 한다.
         if self._store is not None:
-            for ticker in top_tickers:
-                summary = summaries.get(ticker)
+            for stock, _, _ in batch_items:
                 await self._store.upsert_watchlist(
-                    symbol=ticker,
-                    name=summary.name if summary else ticker,
-                    score_snapshot=summary.score_breakdown if summary else {},
+                    symbol=stock.ticker, name=stock.name, score_snapshot=stock.score_breakdown
                 )
-            logger.info("워치리스트 자동 등록: %d종목", len(top_tickers))
+            logger.info("워치리스트 자동 등록: %d종목", len(batch_items))
 
         # 7) Reporter
         if self._notifier is not None:
