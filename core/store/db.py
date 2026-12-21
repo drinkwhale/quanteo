@@ -337,7 +337,7 @@ class StateStore:
     ) -> None:
         """워치리스트에 종목을 등록한다 (이미 있으면 스냅샷·시각 갱신).
 
-        사용자의 명시적 승인(인라인 버튼) 하에서만 호출되어야 한다 — 이
+        Stock Miner 일일 실행 또는 Telegram 인라인 버튼에서 호출된다 — 이
         메서드 자체는 자동 매매 경로와 연결되지 않는다(주문 실행 없음).
         """
         now = datetime.now(UTC).isoformat()

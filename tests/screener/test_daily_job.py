@@ -35,15 +35,15 @@ def _make_job(**overrides) -> tuple[DailyJob, dict]:
     pykrx = AsyncMock()
     pykrx.fetch_universe = AsyncMock(return_value=_universe_df())
     pykrx.fetch_investor_trading = AsyncMock(
-        return_value=pd.DataFrame({"ticker": ["005930"], "foreign_net": [100], "institution_net": [100]})
+        return_value=pd.DataFrame(
+            {"ticker": ["005930"], "foreign_net": [100], "institution_net": [100]}
+        )
     )
     # 히스토리 없음(빈 DataFrame) → assess_buy_principle이 캔들 부족으로 None 반환
     pykrx.fetch_ohlcv_history = AsyncMock(return_value=pd.DataFrame())
 
     dart = AsyncMock()
-    dart.fetch_financials = AsyncMock(
-        return_value=FinancialStatement(corp_code="005930", years=[])
-    )
+    dart.fetch_financials = AsyncMock(return_value=FinancialStatement(corp_code="005930", years=[]))
     dart.fetch_recent_disclosures = AsyncMock(return_value=[])
 
     analyst = AsyncMock()
@@ -64,7 +64,9 @@ def _make_job(**overrides) -> tuple[DailyJob, dict]:
     notifier.send_daily_report_with_summaries = AsyncMock()
     notifier.send_error_alert = AsyncMock()
 
-    config = ScreenerConfig(min_market_cap=0, min_avg_trading_value_20d=0, exclude_administrative=False)
+    config = ScreenerConfig(
+        min_market_cap=0, min_avg_trading_value_20d=0, exclude_administrative=False
+    )
 
     mocks = {"pykrx": pykrx, "dart": dart, "analyst": analyst, "notifier": notifier}
     job = DailyJob(
@@ -102,6 +104,35 @@ class TestDailyJobRun:
         assert stock.name == "삼성전자"
         assert disclosures == []  # dart.fetch_recent_disclosures가 [] 반환
         assert bbc_signal is None  # 히스토리 없음 → assess_buy_principle이 None 반환
+
+    @pytest.mark.asyncio
+    async def test_registers_top_tickers_to_watchlist(self) -> None:
+        store = AsyncMock()
+        job, mocks = _make_job(store=store)
+        await job.run(date="20260520")
+
+        store.upsert_watchlist.assert_awaited_once()
+        kwargs = store.upsert_watchlist.call_args.kwargs
+        assert kwargs["symbol"] == "005930"
+        assert kwargs["name"] == "삼성전자"
+
+    @pytest.mark.asyncio
+    async def test_watchlist_uses_ranking_name_when_llm_summary_missing(self) -> None:
+        store = AsyncMock()
+        job, mocks = _make_job(store=store)
+        mocks["analyst"].summarize_batch.return_value = {}
+        await job.run(date="20260520")
+
+        assert store.upsert_watchlist.call_args.kwargs["name"] == "삼성전자"
+
+    @pytest.mark.asyncio
+    async def test_runs_without_notifier(self) -> None:
+        store = AsyncMock()
+        job, _ = _make_job(store=store)
+        job._notifier = None
+        await job.run(date="20260520")
+
+        store.upsert_watchlist.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_empty_universe_alerts_instead_of_silent_skip(self, monkeypatch) -> None:

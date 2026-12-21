@@ -45,6 +45,7 @@ from screener.pipeline.screener import (
 )
 
 if TYPE_CHECKING:
+    from core.store.db import StateStore
     from screener.agents.analyst_agent import AnalystAgent
     from screener.data.collectors.dart_client import DartClient
     from screener.data.collectors.pykrx_client import PykrxClient
@@ -65,11 +66,12 @@ class DailyJob:
         pykrx_client: 시세·시총·수급 데이터 소스.
         dart_client: 재무제표·공시 데이터 소스.
         analyst_agent: LLM 요약 생성기.
-        notifier: 리포트 발송기.
+        notifier: 리포트 발송기. None이면 Telegram 없이 실행(리포트·에러 알림 생략).
         screener_config: 유니버스 필터 설정 (T100).
         scoring_weights: 5축 가중치 (기본: 균등 20%).
         universe_top_n: 스코어링 후 유지할 랭킹 풀 크기 (스펙 5절, 30~50).
         report_top_n: 실제 발송·LLM 요약 대상 상위 종목 수 (기본 10, 비용 통제).
+        store: 지정하면 상위 report_top_n 종목을 워치리스트에 자동 등록한다.
     """
 
     def __init__(
@@ -77,11 +79,12 @@ class DailyJob:
         pykrx_client: PykrxClient,
         dart_client: DartClient,
         analyst_agent: AnalystAgent,
-        notifier: ScreenerNotifier,
+        notifier: ScreenerNotifier | None,
         screener_config: ScreenerConfig,
         scoring_weights: dict[str, float] | None = None,
         universe_top_n: int = 50,
         report_top_n: int = 10,
+        store: StateStore | None = None,
     ) -> None:
         self._pykrx = pykrx_client
         self._dart = dart_client
@@ -91,6 +94,7 @@ class DailyJob:
         self._weights = scoring_weights
         self._universe_top_n = universe_top_n
         self._report_top_n = report_top_n
+        self._store = store
         # 가장 최근 실행에서 생성된 티커별 LLM 요약 — CallbackHandler "상세보기"가 참조.
         # 프로세스 메모리에만 유지되므로 재시작 후에는 당일 리포트를 다시 실행해야 채워진다.
         self.last_summaries: dict[str, StockSummary] = {}
@@ -117,6 +121,8 @@ class DailyJob:
                     delay *= 2
                 else:
                     logger.error("DailyJob 파이프라인 3회 소진: %s", exc, exc_info=True)
+                    if self._notifier is None:
+                        return
                     await self._notifier.send_error_alert(
                         f"파이프라인 실패\n\n{date} Stock Miner 파이프라인이 "
                         f"3회 재시도 후 실패했습니다: {exc}"
@@ -139,7 +145,9 @@ class DailyJob:
         avg_trading_value = await compute_avg_trading_value_20d(self._pykrx, date)
         filtered = filter_universe(universe, self._config, avg_trading_value_20d=avg_trading_value)
         if filtered.empty:
-            raise RuntimeError(f"필터 통과 종목이 없습니다({date}) — 필터 조건 또는 데이터 이상 의심")
+            raise RuntimeError(
+                f"필터 통과 종목이 없습니다({date}) — 필터 조건 또는 데이터 이상 의심"
+            )
 
         tickers: list[str] = filtered["ticker"].tolist()
 
@@ -170,7 +178,10 @@ class DailyJob:
         streak = await foreign_institution_streak(self._pykrx, tickers, date)
         surge = await volume_surge_ratio(self._pykrx, universe, date)
         merged = merged.merge(
-            streak.rename("foreign_institution_streak"), left_on="ticker", right_index=True, how="left"
+            streak.rename("foreign_institution_streak"),
+            left_on="ticker",
+            right_index=True,
+            how="left",
         )
         merged = merged.merge(
             surge.rename("volume_surge_ratio"), left_on="ticker", right_index=True, how="left"
@@ -202,10 +213,20 @@ class DailyJob:
         summaries: dict[str, StockSummary] = await self._analyst.summarize_batch(batch_items)
         self.last_summaries = summaries
 
-        # 6) Reporter
-        await self._notifier.send_daily_report_with_summaries(
-            ranked, summaries, top_n=self._report_top_n
-        )
+        # 6) 워치리스트 자동 등록 — Telegram 발송보다 먼저 해서 발송 실패와 무관하게 남긴다.
+        #    이름·스코어는 랭킹 결과에서 가져와 LLM 요약 누락과도 무관하게 한다.
+        if self._store is not None:
+            for stock, _, _ in batch_items:
+                await self._store.upsert_watchlist(
+                    symbol=stock.ticker, name=stock.name, score_snapshot=stock.score_breakdown
+                )
+            logger.info("워치리스트 자동 등록: %d종목", len(batch_items))
+
+        # 7) Reporter
+        if self._notifier is not None:
+            await self._notifier.send_daily_report_with_summaries(
+                ranked, summaries, top_n=self._report_top_n
+            )
         logger.info(
             "Stock Miner 파이프라인 완료: %s (필터 %d개 → 랭킹 %d개)",
             date,
