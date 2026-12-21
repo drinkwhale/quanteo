@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS events_log (
 )
 """
 
-# Phase 16 — Stock Miner 워치리스트 (bounded autonomy: 사용자 승인 시에만 기록)
+# Phase 16 — Stock Miner 워치리스트 (일일 추천 자동 등록 + Telegram 수동 등록, 주문 경로와 무관)
 CREATE_WATCHLIST = """
 CREATE TABLE IF NOT EXISTS watchlist (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,

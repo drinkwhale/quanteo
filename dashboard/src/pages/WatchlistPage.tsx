@@ -47,8 +47,7 @@ export function WatchlistPage() {
         <p className="state-msg">
           아직 등록된 관심종목이 없습니다.
           <br />
-          Telegram 일일 추천 리포트에서 &quot;워치리스트 등록&quot; 버튼을
-          누르면 여기 표시됩니다.
+          Stock Miner가 평일 18:30 추천 상위 종목을 자동으로 등록합니다.
         </p>
       )}
 

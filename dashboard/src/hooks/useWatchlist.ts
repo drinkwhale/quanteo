@@ -3,8 +3,8 @@ import { api } from "../api/client";
 import type { WatchlistResponse } from "../api/types";
 
 /**
- * 관심종목은 사용자가 Telegram에서 "워치리스트 등록" 버튼을 눌러야만 갱신되는
- * 이벤트 기반 데이터라 짧은 폴링이 무의미하다 — 기본 5분 간격 + 수동 새로고침
+ * 관심종목은 Stock Miner 일일 실행(평일 18:30)이나 Telegram "워치리스트 등록"
+ * 버튼으로만 갱신되는 데이터라 짧은 폴링이 무의미하다 — 기본 5분 간격 + 수동 새로고침
  * 버튼으로 충분하다.
  */
 export function useWatchlist(intervalMs = 300000) {

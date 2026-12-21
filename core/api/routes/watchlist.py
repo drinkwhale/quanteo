@@ -1,8 +1,8 @@
-"""GET /watchlist — 사용자가 Telegram에서 승인한 관심종목 조회.
+"""GET /watchlist — Stock Miner 관심종목 조회.
 
-Stock Miner(screener)가 매일 후보를 Telegram 리포트로 보내면, 사용자가
-인라인 버튼("워치리스트 등록")을 눌러야만 StateStore의 watchlist 테이블에
-기록된다(screener/notify/callback_handler.py). core.app(이 Control API가
+Stock Miner(screener)가 매일 추천 상위 종목을 StateStore의 watchlist 테이블에
+자동 등록한다(screener/scheduler/daily_job.py). Telegram 인라인 버튼
+("워치리스트 등록", screener/notify/callback_handler.py)으로도 추가된다. core.app(이 Control API가
 속한 프로세스)과 screener는 런타임이 분리된 별도 Docker 컨테이너이지만,
 둘 다 같은 SQLite 파일(~/quanteo/data/quanteo.db)을 공유하도록 배포되어
 있어(docker-compose.yml) StateStore를 통해서만 두 프로세스 간에 안전하게
