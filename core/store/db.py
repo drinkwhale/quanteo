@@ -354,6 +354,14 @@ class StateStore:
         )
         await self.conn.commit()
 
+    async def prune_watchlist(self, older_than: datetime) -> int:
+        """`added_at`(= 마지막 추천 시각)이 `older_than`보다 오래된 종목을 지우고 삭제 건수를 반환한다."""
+        cursor = await self.conn.execute(
+            "DELETE FROM watchlist WHERE added_at < ?", (older_than.astimezone(UTC).isoformat(),)
+        )
+        await self.conn.commit()
+        return cursor.rowcount
+
     async def get_watchlist(self) -> list[WatchlistEntry]:
         """전체 워치리스트를 등록일 순으로 반환한다."""
         cursor = await self.conn.execute("SELECT * FROM watchlist ORDER BY added_at")

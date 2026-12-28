@@ -117,6 +117,41 @@ class TestDailyJobRun:
         assert kwargs["name"] == "삼성전자"
 
     @pytest.mark.asyncio
+    async def test_watchlist_snapshot_carries_bbc_principle_when_met(self, monkeypatch) -> None:
+        from core.strategy.plugins.bbc_buy import BbcBuySignal, EntryTime
+
+        signal = BbcBuySignal(principle=2, entry_time=EntryTime.AFTERNOON, reason="test")
+        monkeypatch.setattr(
+            "screener.scheduler.daily_job.assess_buy_principle", lambda _candles: signal
+        )
+        store = AsyncMock()
+        job, _ = _make_job(store=store)
+        await job.run(date="20260520")
+
+        assert store.upsert_watchlist.call_args.kwargs["score_snapshot"]["bbc_principle"] == 2
+
+    @pytest.mark.asyncio
+    async def test_watchlist_snapshot_has_no_bbc_key_when_not_met(self) -> None:
+        store = AsyncMock()
+        job, _ = _make_job(store=store)
+        await job.run(date="20260520")
+
+        assert "bbc_principle" not in store.upsert_watchlist.call_args.kwargs["score_snapshot"]
+
+    @pytest.mark.asyncio
+    async def test_prunes_watchlist_after_registration(self) -> None:
+        from datetime import datetime, timedelta
+
+        store = AsyncMock()
+        store.prune_watchlist = AsyncMock(return_value=0)
+        job, _ = _make_job(store=store, watchlist_expire_days=5)
+        await job.run(date="20260520")
+
+        cutoff = store.prune_watchlist.call_args.kwargs["older_than"]
+        expected = datetime.now(tz=cutoff.tzinfo) - timedelta(days=5)
+        assert abs((cutoff - expected).total_seconds()) < 60
+
+    @pytest.mark.asyncio
     async def test_watchlist_uses_ranking_name_when_llm_summary_missing(self) -> None:
         store = AsyncMock()
         job, mocks = _make_job(store=store)

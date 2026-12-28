@@ -74,3 +74,21 @@ async def test_watchlist_upsert_updates_existing_entry(store, client):
     items = res.json()["items"]
     assert len(items) == 1
     assert items[0]["score_snapshot"] == {"growth": 5}
+
+
+async def test_prune_watchlist_removes_only_entries_older_than_cutoff(store, client):
+    from datetime import UTC, datetime, timedelta
+
+    await store.upsert_watchlist(symbol="000660", name="SK하이닉스", score_snapshot={})
+    await store.conn.execute(
+        "UPDATE watchlist SET added_at = ? WHERE symbol = '000660'",
+        ((datetime.now(UTC) - timedelta(days=10)).isoformat(),),
+    )
+    await store.conn.commit()
+    await store.upsert_watchlist(symbol="005930", name="삼성전자", score_snapshot={})
+
+    pruned = await store.prune_watchlist(older_than=datetime.now(UTC) - timedelta(days=7))
+
+    assert pruned == 1
+    symbols = [item["symbol"] for item in client.get("/watchlist").json()["items"]]
+    assert symbols == ["005930"]

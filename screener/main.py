@@ -30,8 +30,8 @@ logger = logging.getLogger(__name__)
 
 def _load_pipeline_settings(
     config_path: str,
-) -> tuple[dict[str, float], int, str, int]:
-    """settings.yaml의 scoring_weights·report.top_n·llm 설정을 읽는다."""
+) -> tuple[dict[str, float], int, str, int, int]:
+    """settings.yaml의 scoring_weights·report.top_n·llm·watchlist 설정을 읽는다."""
     with open(config_path, encoding="utf-8") as f:
         raw = yaml.safe_load(f) or {}
     weights = raw.get("scoring_weights") or None
@@ -39,7 +39,8 @@ def _load_pipeline_settings(
     llm_raw = raw.get("llm") or {}
     llm_model = llm_raw.get("model", "claude-sonnet-4-6")
     llm_max_tokens = int(llm_raw.get("max_tokens_per_stock", 800))
-    return weights, report_top_n, llm_model, llm_max_tokens
+    expire_days = int((raw.get("watchlist") or {}).get("expire_days", 7))
+    return weights, report_top_n, llm_model, llm_max_tokens, expire_days
 
 
 async def main() -> None:
@@ -51,7 +52,7 @@ async def main() -> None:
         return
 
     screener_config = ScreenerConfig.from_yaml(settings.screener.config_path)
-    scoring_weights, report_top_n, llm_model, llm_max_tokens = _load_pipeline_settings(
+    scoring_weights, report_top_n, llm_model, llm_max_tokens, expire_days = _load_pipeline_settings(
         settings.screener.config_path
     )
 
@@ -76,6 +77,7 @@ async def main() -> None:
         scoring_weights=scoring_weights,
         report_top_n=report_top_n,
         store=store,
+        watchlist_expire_days=expire_days,
     )
     scheduler = DailyJobScheduler(job)
     scheduler.start()

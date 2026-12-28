@@ -49,6 +49,37 @@ describe("WatchlistPage", () => {
     expect(screen.getByText("growth 4 · valuation 2")).toBeInTheDocument();
   });
 
+  it("BBC 충족 종목은 배지와 함께 맨 위로 올리고 스코어 목록에서는 뺀다", async () => {
+    vi.mocked(api.getWatchlist).mockResolvedValue({
+      items: [
+        {
+          symbol: "000660",
+          name: "SK하이닉스",
+          added_at: "2026-12-28T09:00:00+00:00",
+          source: "screener",
+          score_snapshot: { growth: 3 },
+        },
+        {
+          symbol: "005930",
+          name: "삼성전자",
+          added_at: "2026-12-28T09:00:01+00:00",
+          source: "screener",
+          score_snapshot: { growth: 4, bbc_principle: 2 },
+        },
+      ],
+    });
+
+    render(<WatchlistPage />);
+
+    await waitFor(() =>
+      expect(screen.getByText("BBC 2원칙")).toBeInTheDocument(),
+    );
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows[0]).toHaveTextContent("삼성전자");
+    expect(rows[1]).toHaveTextContent("SK하이닉스");
+    expect(screen.getByText("growth 4")).toBeInTheDocument();
+  });
+
   it("API 에러 시 에러 메시지를 보여준다", async () => {
     vi.mocked(api.getWatchlist).mockRejectedValue(
       new Error("500 Internal Server Error"),
