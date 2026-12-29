@@ -24,7 +24,7 @@ function ScoreSnapshot({ snapshot }: { snapshot: Record<string, number> }) {
 function BbcBadge({ principle }: { principle: number }) {
   return (
     <span
-      title="박병창 매수 원칙 충족 — 오늘 매수 타이밍 신호"
+      title="박병창 매수 원칙 충족 — 가장 최근 Stock Miner 실행일 기준"
       className="ml-2 inline-flex h-5 items-center whitespace-nowrap rounded-full bg-primary/10 px-2 text-2xs font-bold text-primary"
     >
       BBC {principle}원칙

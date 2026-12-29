@@ -139,6 +139,23 @@ class TestDailyJobRun:
         assert "bbc_principle" not in store.upsert_watchlist.call_args.kwargs["score_snapshot"]
 
     @pytest.mark.asyncio
+    async def test_drops_stale_bbc_from_stocks_not_recommended_again(self) -> None:
+        from core.store.db import StateStore
+
+        async with StateStore(":memory:") as store:
+            await store.upsert_watchlist("000660", "SK하이닉스", {"growth": 3, "bbc_principle": 1})
+            job, _ = _make_job(store=store)
+            await job.run(date="20260520")
+            entries = {e.symbol: e for e in await store.get_watchlist()}
+
+        assert entries["000660"].score_snapshot == {"growth": 3}
+        assert "005930" in entries
+
+    def test_rejects_expire_days_that_would_wipe_watchlist(self) -> None:
+        with pytest.raises(ValueError):
+            _make_job(watchlist_expire_days=0)
+
+    @pytest.mark.asyncio
     async def test_prunes_watchlist_after_registration(self) -> None:
         from datetime import datetime, timedelta
 

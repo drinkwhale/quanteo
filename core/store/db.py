@@ -354,6 +354,13 @@ class StateStore:
         )
         await self.conn.commit()
 
+    async def clear_watchlist_bbc(self) -> None:
+        """전 종목의 `bbc_principle`을 지운다 — 그날 하루짜리 신호라 새 실행 전에 비워야 한다."""
+        await self.conn.execute(
+            "UPDATE watchlist SET score_snapshot = json_remove(score_snapshot, '$.bbc_principle')"
+        )
+        await self.conn.commit()
+
     async def prune_watchlist(self, older_than: datetime) -> int:
         """`added_at`(= 마지막 추천 시각)이 `older_than`보다 오래된 종목을 지우고 삭제 건수를 반환한다."""
         cursor = await self.conn.execute(
