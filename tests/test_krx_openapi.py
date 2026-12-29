@@ -28,7 +28,6 @@ class TestKrxOpenApiClientInit:
         """Test that session has AUTH_KEY header set."""
         client = KrxOpenApiClient(api_key="test_key", cache_dir=tmp_path)
         assert client._session.headers["AUTH_KEY"] == "test_key"
-        assert client._session.headers["Content-Type"] == "application/json"
 
 
 class TestKrxOpenApiClientFetch:
@@ -67,13 +66,13 @@ class TestKrxOpenApiClientFetch:
                 ]
             }
 
-            m.post(
-                "https://openapi.krx.co.kr/api/sto/stk_bydd_trd",
+            m.get(
+                "https://data-dbg.krx.co.kr/svc/apis/sto/stk_bydd_trd",
                 json=kospi_response,
                 status_code=200,
             )
-            m.post(
-                "https://openapi.krx.co.kr/api/sto/ksq_bydd_trd",
+            m.get(
+                "https://data-dbg.krx.co.kr/svc/apis/sto/ksq_bydd_trd",
                 json=kosdaq_response,
                 status_code=200,
             )
@@ -106,13 +105,13 @@ class TestKrxOpenApiClientFetch:
                 ]
             }
 
-            m.post(
-                "https://openapi.krx.co.kr/api/sto/stk_bydd_trd",
+            m.get(
+                "https://data-dbg.krx.co.kr/svc/apis/sto/stk_bydd_trd",
                 json=kospi_response,
                 status_code=200,
             )
-            m.post(
-                "https://openapi.krx.co.kr/api/sto/ksq_bydd_trd",
+            m.get(
+                "https://data-dbg.krx.co.kr/svc/apis/sto/ksq_bydd_trd",
                 status_code=500,
                 text="Internal Server Error",
             )
@@ -127,13 +126,13 @@ class TestKrxOpenApiClientFetch:
     def test_fetch_universe_sync_all_markets_fail(self, client: KrxOpenApiClient) -> None:
         """Test that total failure returns empty DataFrame."""
         with requests_mock.Mocker() as m:
-            m.post(
-                "https://openapi.krx.co.kr/api/sto/stk_bydd_trd",
+            m.get(
+                "https://data-dbg.krx.co.kr/svc/apis/sto/stk_bydd_trd",
                 status_code=401,
                 text="Unauthorized",
             )
-            m.post(
-                "https://openapi.krx.co.kr/api/sto/ksq_bydd_trd",
+            m.get(
+                "https://data-dbg.krx.co.kr/svc/apis/sto/ksq_bydd_trd",
                 status_code=401,
                 text="Unauthorized",
             )
@@ -146,13 +145,13 @@ class TestKrxOpenApiClientFetch:
         """Test graceful handling of malformed JSON response."""
         with requests_mock.Mocker() as m:
             # Empty OutBlock_1
-            m.post(
-                "https://openapi.krx.co.kr/api/sto/stk_bydd_trd",
+            m.get(
+                "https://data-dbg.krx.co.kr/svc/apis/sto/stk_bydd_trd",
                 json={"OutBlock_1": None},
                 status_code=200,
             )
-            m.post(
-                "https://openapi.krx.co.kr/api/sto/ksq_bydd_trd",
+            m.get(
+                "https://data-dbg.krx.co.kr/svc/apis/sto/ksq_bydd_trd",
                 json={"OutBlock_1": []},
                 status_code=200,
             )
