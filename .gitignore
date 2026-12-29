@@ -194,3 +194,6 @@ usage.json
 inbox/
 investigation.cany/
 capture/
+
+# 세션에 첨부한 참고용 이미지 (스크린샷 등) — 커밋 금지
+/attachments/
