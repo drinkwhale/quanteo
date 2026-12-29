@@ -3,13 +3,16 @@ import { Panel } from "../components/Panel";
 import { useWatchlist } from "../hooks/useWatchlist";
 import { fmtStamp } from "../lib/format";
 
+// Stock Miner가 박병창 매수 3원칙 충족 시에만 score_snapshot에 넣는 키 (daily_job.py).
+const BBC_KEY = "bbc_principle";
+
 /**
  * score_snapshot은 등록 시점 스코어 축 구성이 고정돼 있지 않아(analyst_agent의
  * score_breakdown 축이 바뀔 수 있음) 특정 키를 하드코딩하지 않고 있는 그대로
  * 나열한다.
  */
 function ScoreSnapshot({ snapshot }: { snapshot: Record<string, number> }) {
-  const entries = Object.entries(snapshot);
+  const entries = Object.entries(snapshot).filter(([key]) => key !== BBC_KEY);
   if (entries.length === 0) return <span className="text-muted">—</span>;
   return (
     <span className="text-xs text-dim">
@@ -18,9 +21,24 @@ function ScoreSnapshot({ snapshot }: { snapshot: Record<string, number> }) {
   );
 }
 
+function BbcBadge({ principle }: { principle: number }) {
+  return (
+    <span
+      title="박병창 매수 원칙 충족 — 가장 최근 Stock Miner 실행일 기준"
+      className="ml-2 inline-flex h-5 items-center whitespace-nowrap rounded-full bg-primary/10 px-2 text-2xs font-bold text-primary"
+    >
+      BBC {principle}원칙
+    </span>
+  );
+}
+
 export function WatchlistPage() {
   const { watchlist, error, isLoading, refetch } = useWatchlist();
-  const items = watchlist?.items ?? [];
+  // BBC 충족 종목을 위로 — sort는 안정 정렬이라 나머지는 API 순서(등록일순)를 유지한다.
+  const items = [...(watchlist?.items ?? [])].sort(
+    (a, b) =>
+      Number(BBC_KEY in b.score_snapshot) - Number(BBC_KEY in a.score_snapshot),
+  );
 
   return (
     <Panel
@@ -47,7 +65,9 @@ export function WatchlistPage() {
         <p className="state-msg">
           아직 등록된 관심종목이 없습니다.
           <br />
-          Stock Miner가 평일 18:30 추천 상위 종목을 자동으로 등록합니다.
+          Stock Miner가 평일 18:30 추천 상위 종목을 자동으로 등록하고,
+          <br />
+          7일간 다시 추천되지 않은 종목은 자동으로 제외합니다.
         </p>
       )}
 
@@ -56,7 +76,7 @@ export function WatchlistPage() {
           <thead>
             <tr>
               <th scope="col">종목</th>
-              <th scope="col">등록일</th>
+              <th scope="col">최근 추천</th>
               <th scope="col">출처</th>
               <th scope="col">등록 시점 스코어</th>
             </tr>
@@ -69,6 +89,9 @@ export function WatchlistPage() {
                   <span className="ml-2 font-mono text-2xs text-muted">
                     {item.symbol}
                   </span>
+                  {BBC_KEY in item.score_snapshot && (
+                    <BbcBadge principle={item.score_snapshot[BBC_KEY]} />
+                  )}
                 </td>
                 <td className="font-mono text-xs text-muted">
                   {fmtStamp(item.added_at)}

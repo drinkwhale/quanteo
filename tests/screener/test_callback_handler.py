@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from core.store.db import WatchlistEntry
 from screener.agents.analyst_agent import StockSummary
 from screener.notify.callback_handler import CallbackHandler
 
@@ -62,6 +63,7 @@ class TestOnWatchlistAdd:
     @pytest.mark.asyncio
     async def test_falls_back_to_ticker_when_no_summary(self) -> None:
         handler, store, _ = _make_handler(summaries={})
+        store.get_watchlist = AsyncMock(return_value=[])
         callback = _make_callback("watchlist_add:000660")
 
         await handler.on_watchlist_add(callback)
@@ -69,6 +71,28 @@ class TestOnWatchlistAdd:
         store.upsert_watchlist.assert_called_once_with(
             symbol="000660", name="000660", score_snapshot={}
         )
+
+    @pytest.mark.asyncio
+    async def test_keeps_registered_data_when_no_summary(self) -> None:
+        handler, store, _ = _make_handler(summaries={})
+        entry = WatchlistEntry("000660", "SK하이닉스", "", "screener", {"growth": 3})
+        store.get_watchlist = AsyncMock(return_value=[entry])
+
+        await handler.on_watchlist_add(_make_callback("watchlist_add:000660"))
+
+        store.upsert_watchlist.assert_called_once_with(
+            symbol="000660", name="SK하이닉스", score_snapshot={"growth": 3}
+        )
+
+    @pytest.mark.asyncio
+    async def test_keeps_bbc_principle_from_summary(self) -> None:
+        summary = StockSummary("005930", "삼성전자", "", [], [], {"growth": 4}, bbc_principle=2)
+        handler, store, _ = _make_handler(summaries={"005930": summary})
+
+        await handler.on_watchlist_add(_make_callback("watchlist_add:005930"))
+
+        snapshot = store.upsert_watchlist.call_args.kwargs["score_snapshot"]
+        assert snapshot == {"growth": 4, "bbc_principle": 2}
 
 
 class TestOnDetail:

@@ -17,6 +17,10 @@ report:
   top_n: 10
   send_time_kst: "18:30"
 
+watchlist:
+  # 이 기간(일) 동안 상위 top_n에 다시 들지 않은 종목은 워치리스트에서 자동 제외 (7일 ≈ 5영업일)
+  expire_days: 7
+
 llm:
   model: "claude-sonnet-4-6"
   # 400이면 one_line_thesis+protips+risk_flags(한국어)가 JSON을 채 닫기 전에

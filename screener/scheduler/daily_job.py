@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 import pandas as pd
@@ -72,6 +72,7 @@ class DailyJob:
         universe_top_n: 스코어링 후 유지할 랭킹 풀 크기 (스펙 5절, 30~50).
         report_top_n: 실제 발송·LLM 요약 대상 상위 종목 수 (기본 10, 비용 통제).
         store: 지정하면 상위 report_top_n 종목을 워치리스트에 자동 등록한다.
+        watchlist_expire_days: 이 일수 동안 다시 추천되지 않은 종목은 워치리스트에서 제외 (1 이상).
     """
 
     def __init__(
@@ -85,7 +86,13 @@ class DailyJob:
         universe_top_n: int = 50,
         report_top_n: int = 10,
         store: StateStore | None = None,
+        watchlist_expire_days: int = 7,
     ) -> None:
+        if watchlist_expire_days < 1:
+            # 0 이하면 방금 등록한 종목까지 전부 삭제된다.
+            raise ValueError(
+                f"watchlist_expire_days는 1 이상이어야 합니다: {watchlist_expire_days}"
+            )
         self._pykrx = pykrx_client
         self._dart = dart_client
         self._analyst = analyst_agent
@@ -95,6 +102,7 @@ class DailyJob:
         self._universe_top_n = universe_top_n
         self._report_top_n = report_top_n
         self._store = store
+        self._watchlist_expire_days = watchlist_expire_days
         # 가장 최근 실행에서 생성된 티커별 LLM 요약 — CallbackHandler "상세보기"가 참조.
         # 프로세스 메모리에만 유지되므로 재시작 후에는 당일 리포트를 다시 실행해야 채워진다.
         self.last_summaries: dict[str, StockSummary] = {}
@@ -216,11 +224,25 @@ class DailyJob:
         # 6) 워치리스트 자동 등록 — Telegram 발송보다 먼저 해서 발송 실패와 무관하게 남긴다.
         #    이름·스코어는 랭킹 결과에서 가져와 LLM 요약 누락과도 무관하게 한다.
         if self._store is not None:
-            for stock, _, _ in batch_items:
+            await self._store.clear_watchlist_bbc()
+            for stock, _, bbc_signal in batch_items:
+                # BBC는 탈락 기준이 아니라 대시보드 표시·정렬용 — 충족 시에만 키를 넣는다.
+                snapshot = dict(stock.score_breakdown)
+                if bbc_signal is not None:
+                    snapshot["bbc_principle"] = bbc_signal.principle
                 await self._store.upsert_watchlist(
-                    symbol=stock.ticker, name=stock.name, score_snapshot=stock.score_breakdown
+                    symbol=stock.ticker, name=stock.name, score_snapshot=snapshot
                 )
-            logger.info("워치리스트 자동 등록: %d종목", len(batch_items))
+            # upsert가 added_at을 갱신하므로, 오래된 added_at = 그 기간 동안 다시 추천되지 않음.
+            pruned = await self._store.prune_watchlist(
+                older_than=datetime.now(tz=KST) - timedelta(days=self._watchlist_expire_days)
+            )
+            logger.info(
+                "워치리스트 자동 등록: %d종목, %d일 미추천 제외: %d종목",
+                len(batch_items),
+                self._watchlist_expire_days,
+                pruned,
+            )
 
         # 7) Reporter
         if self._notifier is not None:
