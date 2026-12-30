@@ -156,7 +156,7 @@ quanteo/
 │   └── send_balance.py       # 잔고 조회 후 Telegram 전송 일회성 스크립트
 ├── Dockerfile                # 멀티스테이지 빌드 (builder/runtime, 비루트 유저)
 ├── .dockerignore             # 자격증명·테스트·대시보드 제외
-├── docker-compose.yml        # vps 기본 실행, 볼륨 마운트, healthcheck
+├── docker-compose.yml        # 자동 주문 없이 실행, 볼륨 마운트, healthcheck
 ├── tests/                    # pytest (577 cases)
 │   ├── adapters/toss/        # TossAuth (8) + TossRestClient (9) + Phase9 (24) 단위 테스트
 │   ├── api/                  # Control API 엔드포인트 테스트 (market-status·trades 포함)

@@ -33,7 +33,7 @@ info:
 최초 실행 시 `gcsa`가 브라우저를 열어 Google 계정 동의 화면을 표시합니다:
 
 ```bash
-uv run quanteo --with-info
+uv run python -m core.app --with-info
 ```
 
 동의 후 토큰이 `~/.quanteo/google/token.json`에 자동 저장됩니다.
