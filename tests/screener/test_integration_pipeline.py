@@ -21,11 +21,10 @@ from screener.pipeline.screener import ScreenerConfig
 from screener.scheduler.daily_job import DailyJob
 
 TICKERS = ["005930", "000660"]
+MARKETS = ["KOSPI", "KOSDAQ"]  # TICKERS와 같은 순서
 
 
 def _ohlcv_df(market: str) -> pd.DataFrame:
-    if market != "KOSPI":
-        return pd.DataFrame()
     return pd.DataFrame(
         {
             "종가": [70000, 200000],
@@ -34,25 +33,21 @@ def _ohlcv_df(market: str) -> pd.DataFrame:
             "등락률": [1.2, -0.5],
         },
         index=pd.Index(TICKERS, name="티커"),
-    )
+    ).iloc[[MARKETS.index(market)]]
 
 
 def _cap_df(market: str) -> pd.DataFrame:
-    if market != "KOSPI":
-        return pd.DataFrame()
     return pd.DataFrame(
         {"시가총액": [400_000_000_000_000, 150_000_000_000_000], "상장주식수": [6_000_000_000, 700_000_000]},
         index=pd.Index(TICKERS, name="티커"),
-    )
+    ).iloc[[MARKETS.index(market)]]
 
 
 def _fund_df(market: str) -> pd.DataFrame:
-    if market != "KOSPI":
-        return pd.DataFrame()
     return pd.DataFrame(
         {"PER": [12.0, 8.0], "PBR": [1.2, 1.5], "DIV": [2.0, 1.0]},
         index=pd.Index(TICKERS, name="티커"),
-    )
+    ).iloc[[MARKETS.index(market)]]
 
 
 def _ohlcv_side_effect(*args, **kwargs):

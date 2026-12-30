@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from dataclasses import dataclass
+import time
+from dataclasses import dataclass, fields
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -20,11 +21,16 @@ except ImportError:  # 0.2.x (Python 3.12, Docker): 모듈이 sys.modules를 클
 import pandas as pd
 import pytz
 
+from screener.data.collectors.parquet_cache import read_cache, write_cache
+
 logger = logging.getLogger(__name__)
 
 KST = pytz.timezone("Asia/Seoul")
 
 _DEFAULT_CACHE_DIR = Path("screener/data/cache")
+
+# 일부 연도가 없는 재무제표는 조회 실패나 공시 전(1~3월)일 수 있어 이 기간이 지나면 다시 조회한다.
+_INCOMPLETE_CACHE_SECONDS = 7 * 24 * 60 * 60
 
 # T060의 IMPORTANT_REPORT_TYPES와 취지는 같으나, 전체 유니버스 스크리닝에
 # 맞춰 자사주 취득/처분·무상증자 등을 추가한 별도 집합.
@@ -133,8 +139,12 @@ class DartClient:
             FinancialStatement. API 장애 시 years=[] 로 반환 (예외 미전파).
         """
         cache_path = self._cache_path(corp_code)
-        if cache_path.exists():
-            return self._load_cache(cache_path, corp_code)
+        cached = self._load_cache(cache_path, corp_code)
+        if cached is not None and (
+            len(cached.years) >= years
+            or time.time() - cache_path.stat().st_mtime < _INCOMPLETE_CACHE_SECONDS
+        ):
+            return cached
 
         loop = asyncio.get_running_loop()
         try:
@@ -143,17 +153,25 @@ class DartClient:
             )
         except Exception as exc:
             logger.error("DART 재무제표 조회 실패(%s): %s", corp_code, exc)
-            return FinancialStatement(corp_code=corp_code, years=[])
+            stmt = FinancialStatement(corp_code=corp_code, years=[])
 
-        if stmt.years:
-            self._save_cache(cache_path, stmt)
+        if not stmt.has_data:
+            return cached or stmt
+        if cached is not None:  # 이번에 조회하지 못한 연도는 이전 값을 유지한다
+            by_year = {y.year: y for y in [*cached.years, *stmt.years]}
+            merged = sorted(by_year.values(), key=lambda y: y.year, reverse=True)
+            stmt = FinancialStatement(corp_code=corp_code, years=merged)
+        self._save_cache(cache_path, stmt)
         return stmt
 
     def _cache_path(self, corp_code: str) -> Path:
         return self._cache_dir / f"{corp_code}_financials_{_quarter_key()}.parquet"
 
-    def _load_cache(self, path: Path, corp_code: str) -> FinancialStatement:
-        df = pd.read_parquet(path)
+    def _load_cache(self, path: Path, corp_code: str) -> FinancialStatement | None:
+        """캐시된 재무제표. 없거나, 읽을 수 없거나, 쓸 수 있는 항목이 없으면 None."""
+        df = read_cache(path)
+        if df is None or set(df.columns) != {f.name for f in fields(YearlyFinancials)}:
+            return None
         years = []
         for row in df.to_dict(orient="records"):
             row["year"] = int(row["year"])
@@ -161,12 +179,11 @@ class DartClient:
                 if key != "year" and pd.isna(val):
                     row[key] = None
             years.append(YearlyFinancials(**row))
-        return FinancialStatement(corp_code=corp_code, years=years)
+        stmt = FinancialStatement(corp_code=corp_code, years=years)
+        return stmt if stmt.has_data else None
 
     def _save_cache(self, path: Path, stmt: FinancialStatement) -> None:
-        self._cache_dir.mkdir(parents=True, exist_ok=True)
-        df = pd.DataFrame([vars(y) for y in stmt.years])
-        df.to_parquet(path)
+        write_cache(pd.DataFrame([vars(y) for y in stmt.years]), path)
 
     def _fetch_financials_sync(self, corp_code: str, years: int) -> FinancialStatement:
         try:

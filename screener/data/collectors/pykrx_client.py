@@ -28,6 +28,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from screener.data.collectors.parquet_cache import read_cache, write_cache
+
 logger = logging.getLogger(__name__)
 
 _MARKETS = ("KOSPI", "KOSDAQ")
@@ -39,6 +41,20 @@ _DEFAULT_CACHE_DIR = Path("screener/data/cache")
 def _prev_day(date: str) -> str:
     dt = datetime.strptime(date, "%Y%m%d") - timedelta(days=1)
     return dt.strftime("%Y%m%d")
+
+
+def universe_gaps(df: pd.DataFrame) -> list[str]:
+    """유니버스에서 통째로 빠진 시장·지표를 반환한다 (예: ["KOSDAQ", "KOSPI per"])."""
+    gaps: list[str] = []
+    for market in _MARKETS:
+        rows = df[df["market"] == market]
+        if rows.empty:
+            gaps.append(market)
+            continue
+        for column in ("market_cap", "per"):
+            if column not in rows.columns or rows[column].isna().all():
+                gaps.append(f"{market} {column}")
+    return gaps
 
 
 class PykrxClient:
@@ -73,8 +89,9 @@ class PykrxClient:
                       market_cap, shares_outstanding, per, pbr, div_yield
         """
         cache_path = self._cache_dir / f"{date}_ohlcv.parquet"
-        if cache_path.exists():
-            return pd.read_parquet(cache_path)
+        cached = read_cache(cache_path)
+        if cached is not None:
+            return cached
 
         loop = asyncio.get_running_loop()
         df = await loop.run_in_executor(None, self._fetch_universe_sync, date)
@@ -88,8 +105,11 @@ class PykrxClient:
             attempts += 1
 
         if not df.empty:
-            self._cache_dir.mkdir(parents=True, exist_ok=True)
-            df.to_parquet(cache_path)
+            gaps = universe_gaps(df)
+            if gaps:
+                logger.warning("유니버스 일부 누락(%s) — 캐시하지 않음: %s", date, ", ".join(gaps))
+            else:
+                write_cache(df, cache_path)
         return df
 
     def _fetch_universe_sync(self, date: str) -> pd.DataFrame:
@@ -225,8 +245,9 @@ class PykrxClient:
         # lookback_days로 호출하면 캐시가 다른 기간의 데이터를 조용히
         # 반환하는 문제를 방지한다.
         cache_path = self._cache_dir / f"{end_date}_{ticker}_{lookback_days}d_hist.parquet"
-        if cache_path.exists():
-            return pd.read_parquet(cache_path)
+        cached = read_cache(cache_path)
+        if cached is not None:
+            return cached
 
         start_date = (
             datetime.strptime(end_date, "%Y%m%d") - timedelta(days=lookback_days)
@@ -236,8 +257,7 @@ class PykrxClient:
             None, self._fetch_ohlcv_history_sync, ticker, start_date, end_date
         )
         if not df.empty:
-            self._cache_dir.mkdir(parents=True, exist_ok=True)
-            df.to_parquet(cache_path)
+            write_cache(df, cache_path)
         return df
 
     def _fetch_ohlcv_history_sync(self, ticker: str, start_date: str, end_date: str) -> pd.DataFrame:

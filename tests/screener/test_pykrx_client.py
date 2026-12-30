@@ -9,7 +9,8 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-from screener.data.collectors.pykrx_client import PykrxClient
+from screener.data.collectors.parquet_cache import read_cache, write_cache
+from screener.data.collectors.pykrx_client import PykrxClient, universe_gaps
 
 
 def _ohlcv_df(tickers: list[str]) -> pd.DataFrame:
@@ -286,3 +287,72 @@ async def test_fetch_ohlcv_history_returns_empty_on_failure(tmp_path: Path) -> N
         df = await client.fetch_ohlcv_history("005930", "20260721")
 
     assert df.empty
+
+
+@pytest.mark.asyncio
+async def test_partial_universe_is_not_cached(tmp_path: Path) -> None:
+    client = PykrxClient(cache_dir=tmp_path)
+    kosdaq_down = True
+
+    def ohlcv(date, market):
+        if market == "KOSPI":
+            return _ohlcv_df(["005930"])
+        if kosdaq_down:
+            raise ConnectionError("KRX down")
+        return _ohlcv_df(["247540"])
+
+    def by_market(make):
+        return lambda date, market: make(["005930"] if market == "KOSPI" else ["247540"])
+
+    with (
+        patch("pykrx.stock.get_market_ohlcv", side_effect=ohlcv),
+        patch("pykrx.stock.get_market_cap", side_effect=by_market(_cap_df)),
+        patch("pykrx.stock.get_market_fundamental", side_effect=by_market(_fund_df)),
+        patch("pykrx.stock.get_market_ticker_name", return_value="테스트종목"),
+        patch("pykrx.stock.get_market_sector_classifications", return_value=pd.DataFrame()),
+    ):
+        assert universe_gaps(await client.fetch_universe("20260721")) == ["KOSDAQ"]
+        assert list(tmp_path.iterdir()) == []
+
+        kosdaq_down = False
+        assert universe_gaps(await client.fetch_universe("20260721")) == []
+        assert [f.name for f in tmp_path.iterdir()] == ["20260721_ohlcv.parquet"]
+
+
+def test_universe_gaps_reports_missing_indicator() -> None:
+    df = pd.DataFrame(
+        {"market": ["KOSPI", "KOSDAQ"], "market_cap": [1.0, 2.0], "per": [None, 10.0]}
+    )
+    assert universe_gaps(df) == ["KOSPI per"]
+    assert universe_gaps(df.drop(columns="market_cap")) == [
+        "KOSPI market_cap",
+        "KOSPI per",
+        "KOSDAQ market_cap",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_corrupt_cache_is_deleted_and_refetched(tmp_path: Path) -> None:
+    client = PykrxClient(cache_dir=tmp_path)
+    path = tmp_path / "20260721_005930_40d_hist.parquet"
+    path.write_bytes(b"PAR1 truncated")
+    history = pd.DataFrame({"종가": [100]}, index=pd.date_range("2026-07-21", periods=1))
+
+    with patch("pykrx.stock.get_market_ohlcv", return_value=history):
+        assert len(await client.fetch_ohlcv_history("005930", "20260721")) == 1
+
+    assert len(pd.read_parquet(path)) == 1
+
+
+def test_interrupted_write_keeps_previous_cache(tmp_path: Path) -> None:
+    path = tmp_path / "a.parquet"
+    write_cache(pd.DataFrame({"a": [1]}), path)
+
+    def interrupted(self, target):
+        Path(target).write_bytes(b"PAR1")
+        raise OSError("disk full")
+
+    with patch.object(pd.DataFrame, "to_parquet", interrupted), pytest.raises(OSError):
+        write_cache(pd.DataFrame({"a": [2]}), path)
+
+    assert read_cache(path)["a"].tolist() == [1]

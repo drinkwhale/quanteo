@@ -9,7 +9,7 @@
 # screener 서브시스템(일일 종목 추천, Stock Miner, Phase 16)을 쓰려면
 # quanteo.yaml에 screener.enabled: true 및 dart/anthropic api_key,
 # telegram 설정을 해야 한다 — quanteo-screener 컨테이너는 이 없이는
-# 시작 즉시 경고 로그를 남기고 정상 종료한다(재시도 루프 없음, 아래
+# 시작 즉시 경고 로그를 남기고 정상 종료한다(재시작 여부는 아래
 # restart 정책 참고).
 # 추가로 screener.krx.id/pw(data.krx.co.kr 개인 회원 계정)도 필요하다 —
 # KRX가 2026-07부터 전종목시세 등 대량 조회 엔드포인트에 로그인을 요구해서,
@@ -107,7 +107,7 @@ services:
       # 등 자격증명은 같은 quanteo.yaml에서, SQLite 상태(워치리스트)도 같은
       # ~/quanteo/data/quanteo.db를 공유한다(core/store/db.py 기본 경로).
       - "${QUANTEO_HOME:-${HOME}/quanteo}:/home/quanteo/quanteo"
-      # 분기별 재무제표 캐시 — 컨테이너를 새로 만들 때마다 DART에서 다시 받지 않게 한다.
+      # DART 재무제표·KRX 시세 캐시 — 컨테이너를 새로 만들어도 다시 받지 않게 한다.
       - screener-cache:/app/screener/data/cache
 
     environment:

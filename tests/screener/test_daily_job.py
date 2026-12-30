@@ -34,6 +34,12 @@ def _universe_df() -> pd.DataFrame:
     )
 
 
+def _full_universe(df: pd.DataFrame | None = None) -> pd.DataFrame:
+    """필터에서 빠지는 KOSDAQ 소형주를 더해, 두 시장이 모두 조회된 상태를 만든다."""
+    small = _universe_df().assign(ticker="900000", market="KOSDAQ", market_cap=1)
+    return pd.concat([_universe_df() if df is None else df, small], ignore_index=True)
+
+
 def _statement(has_data: bool = True) -> FinancialStatement:
     year = YearlyFinancials(year=2025, revenue=100.0 if has_data else None)
     return FinancialStatement(corp_code="005930", years=[year])
@@ -41,7 +47,7 @@ def _statement(has_data: bool = True) -> FinancialStatement:
 
 def _make_job(**overrides) -> tuple[DailyJob, dict]:
     pykrx = AsyncMock()
-    pykrx.fetch_universe = AsyncMock(return_value=_universe_df())
+    pykrx.fetch_universe = AsyncMock(return_value=_full_universe())
     pykrx.fetch_investor_trading = AsyncMock(
         return_value=pd.DataFrame(
             {"ticker": ["005930"], "foreign_net": [100], "institution_net": [100]}
@@ -73,7 +79,7 @@ def _make_job(**overrides) -> tuple[DailyJob, dict]:
     notifier.send_error_alert = AsyncMock()
 
     config = ScreenerConfig(
-        min_market_cap=0, min_avg_trading_value_20d=0, exclude_administrative=False
+        min_market_cap=100, min_avg_trading_value_20d=0, exclude_administrative=False
     )
 
     mocks = {"pykrx": pykrx, "dart": dart, "analyst": analyst, "notifier": notifier}
@@ -319,6 +325,21 @@ class TestDailyJobRun:
         mocks["notifier"].send_error_alert.assert_called_once()
 
     @pytest.mark.asyncio
+    async def test_stops_and_alerts_when_one_market_missing(self, monkeypatch) -> None:
+        monkeypatch.setattr(asyncio, "sleep", AsyncMock())
+        store = AsyncMock()
+        store.get_watchlist = AsyncMock(return_value=[])
+        job, mocks = _make_job(store=store)
+        mocks["pykrx"].fetch_universe = AsyncMock(return_value=_universe_df())
+
+        await job.run("20260721")
+
+        store.upsert_watchlist.assert_not_awaited()
+        mocks["notifier"].send_daily_report_with_summaries.assert_not_called()
+        mocks["notifier"].send_error_alert.assert_awaited_once()
+        assert "KOSDAQ" in mocks["notifier"].send_error_alert.call_args.args[0]
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize(("missing", "stops"), [(3, False), (4, True)])
     async def test_stops_and_alerts_when_over_30pct_financials_missing(
         self, monkeypatch, missing: int, stops: bool
@@ -328,7 +349,7 @@ class TestDailyJobRun:
         job, mocks = _make_job(store=store)
         tickers = [f"{i:06d}" for i in range(10)]
         universe = pd.concat([_universe_df()] * 10, ignore_index=True).assign(ticker=tickers)
-        mocks["pykrx"].fetch_universe = AsyncMock(return_value=universe)
+        mocks["pykrx"].fetch_universe = AsyncMock(return_value=_full_universe(universe))
 
         async def financials(ticker):
             index = tickers.index(ticker)
@@ -392,7 +413,7 @@ class TestDailyJobRun:
             call_count += 1
             if call_count == 1:
                 raise Exception("transient")
-            return _universe_df()
+            return _full_universe()
 
         mocks["pykrx"].fetch_universe = flaky_fetch_universe
 
