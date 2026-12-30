@@ -2,6 +2,7 @@ import { RotateCw } from "lucide-react";
 import { Panel } from "../components/Panel";
 import { useWatchlist } from "../hooks/useWatchlist";
 import { fmtStamp } from "../lib/format";
+import { chartHref } from "../lib/views";
 
 // Stock Miner가 박병창 매수 3원칙 충족 시에만 score_snapshot에 넣는 키 (daily_job.py).
 const BBC_KEY = "bbc_principle";
@@ -85,7 +86,12 @@ export function WatchlistPage() {
             {items.map((item) => (
               <tr key={item.symbol}>
                 <td>
-                  <span className="font-semibold text-ink">{item.name}</span>
+                  <a
+                    href={chartHref(item.symbol)}
+                    className="stock-link inline-block"
+                  >
+                    {item.name}
+                  </a>
                   <span className="ml-2 font-mono text-2xs text-muted">
                     {item.symbol}
                   </span>
