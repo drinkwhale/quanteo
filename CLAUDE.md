@@ -72,7 +72,7 @@ git branch --show-current
 - **전략:** 규칙 기반 지표 전략, 플러그인 교체형 (전략은 **시그널만** 생성)
 - **아키텍처(접근 B):** 모듈형 단일 Python 프로세스 + 얇은 Control API(FastAPI REST/WS) + TS 대시보드. 클라우드 확장 대비 모듈 경계 명확화.
 - **모듈:** Toss Adapter (REST 폴링, WS 미지원) → Market Data → Strategy Engine → Risk Manager → Order Executor / State Store(SQLite) / Event Bus / Notifier(Telegram) / Control API / Dashboard
-- **안전 원칙:** 모든 주문은 **반드시 Risk Manager 통과**. 기본 환경 `vps`(모의투자), `prod`는 명시 플래그로만.
+- **안전 원칙:** 모든 주문은 **반드시 Risk Manager 통과**. 모의투자가 없어 **모든 주문이 실주문**이다. 자동 매도는 `--with-trading --i-understand-real-money`를 함께 주고 `trading.auto_sell_symbols`에 종목을 적어야만 동작한다.
 
 ## Toss증권 API 핵심 개념 (반드시 숙지)
 
@@ -231,6 +231,6 @@ TypeScript 대시보드 파일 수정 시 (공개 배포 구성에서만 Docker 
 ## 규칙 및 제약
 
 - **자격증명 격리:** `quanteo.yaml`, `.env`, `client_id`/`client_secret`/토큰 캐시(`~/toss/cache/`)는 절대 커밋하지 않는다.
-- **실전/모의 안전장치:** 주문(매수/매도) 로직은 환경(`prod`/`vps`)을 명시적 인자로 받고, 실전 주문은 의도적으로만 활성화되도록 설계. 테스트·개발 기본값은 모의투자.
+- **실주문 안전장치:** 모의투자로 시험할 수 없으므로 개발·검증 중에는 `--with-trading`을 켜지 않는다. 주문 로직 테스트는 가짜 브로커로만 하고 실제 주문 API를 호출하지 않는다.
 - **하이브리드 경계:** `core/` (Python) — 매매 로직·Toss 연동·Control API(포트 8000). `dashboard/` (TypeScript) — 웹 UI 전용. 두 영역 간 통신은 Control API(REST/WS)만 사용.
 - **Rate Limit:** `MARKET_DATA` 그룹(시세·잔고)과 `ORDER` 그룹(주문)은 **별도 스로틀러 버킷** 사용(`core/adapters/throttler.py`). 주문 버킷이 시세 버킷을 소모하지 않도록 격리.

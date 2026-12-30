@@ -3,7 +3,7 @@
 - **설계 근거:** [specs/2026-06-18-quanteo-architecture.md](2026-06-18-quanteo-architecture.md)
 - **브랜치 전략:** Feature Branch Workflow (phase 브랜치 → task 브랜치)
 - **진행 규칙:** "T{번호}까지 진행해줘" / "Phase {번호} 진행해줘" 요청 시 `~/.claude/prompts/task-implementation-agent.md` 절차에 따라 자동 진행.
-- **안전 원칙:** 모든 주문 경로는 기본 `vps`(모의투자). `prod`는 명시 플래그로만.
+- **안전 원칙:** 모의투자가 없어 **모든 주문이 실주문**이다. 자동 매도는 `--with-trading --i-understand-real-money`를 함께 주고 `trading.auto_sell_symbols`에 종목을 적어야만 동작한다.
 
 > 체크박스 규칙: 미완료 `[ ]` → 완료 `[x]`. 각 Task 완료 시 갱신.
 
