@@ -15,9 +15,8 @@ from core.marketdata.models import Candle, Tick
 from core.strategy.base import MarketContext, Signal, SignalSide
 from core.strategy.multi_timeframe import MultiTimeframeData, TimeframeState
 from core.strategy.plugins.bbc_buy import BbcBuySignal, EntryTime, check_principle_2
-from core.strategy.plugins.bbc_sell import SellAction
+from core.strategy.plugins.bbc_sell import SELL_RATIO, SellAction
 from core.strategy.plugins.cci_bbc_strategy import (
-    _SELL_RATIO,
     CciBbcStrategy,
     ReliabilityScore,
     calculate_position_size,
@@ -672,7 +671,7 @@ def test_no_trade_when_moving_average_missing(monkeypatch: pytest.MonkeyPatch, m
 
 
 def test_every_sell_action_has_ratio():
-    assert set(_SELL_RATIO) == set(SellAction)
+    assert set(SELL_RATIO) == set(SellAction)
 
 
 def test_signals_carry_tick_market(monkeypatch: pytest.MonkeyPatch):

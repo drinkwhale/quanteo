@@ -26,8 +26,10 @@ import uvicorn
 
 from core.api.app import create_app
 from core.api.deps import AppContainer
-from core.config.settings import Market, load_settings
+from core.config.settings import Market, TradingSettings, load_settings
 from core.events.bus import EventBus
+from core.execution.executor import OrderExecutor
+from core.execution.holding_sell_monitor import HoldingSellMonitor
 from core.execution.order_history_sync import OrderHistorySyncFeed
 from core.execution.order_sync import OrderSyncFeed
 from core.execution.position_sync import PositionSyncFeed
@@ -59,7 +61,7 @@ def _check_trading_gate(with_trading: bool, confirmed: bool) -> None:
     --with-trading 플래그를 사용할 때는 --i-understand-real-money 도 함께 전달해야 한다.
 
     Args:
-        with_trading: 트레이딩 모듈(MarketData/Strategy/Executor) 시작 여부.
+        with_trading: 자동 매도(실주문) 시작 여부.
         confirmed: CLI에서 --i-understand-real-money 플래그가 전달되었는지 여부.
 
     Raises:
@@ -99,7 +101,7 @@ async def run(
         config_path: quanteo.yaml 경로.
         api_host: Control API 바인드 호스트.
         api_port: Control API 바인드 포트.
-        with_trading: True이면 MarketData / Strategy / Executor 도 시작.
+        with_trading: True이면 보유 종목 자동 매도(실주문)도 시작.
                       False이면 Control API + Notifier만 구동 (개발/검수용).
         confirmed: CLI --i-understand-real-money 플래그.
                    with_trading=True 시 반드시 함께 지정.
@@ -235,7 +237,7 @@ async def run(
             tasks.append(tg.create_task(_serve_api(), name="control-api"))
 
             if with_trading:
-                _start_trading_tasks(tg, rest_client, bus, risk, store, tasks)
+                _start_trading_tasks(tg, rest_client, bus, risk, store, tasks, settings.trading)
 
             if rest_client is not None:
                 # 마켓 데이터 수집 (Phase 17)
@@ -379,42 +381,32 @@ async def _init_broker(settings: object, with_trading: bool) -> TossRestClient |
 
 def _start_trading_tasks(
     tg: asyncio.TaskGroup,
-    rest_client: object,
+    rest_client: TossRestClient,
     bus: EventBus,
     risk: RiskManager,
     store: StateStore,
     tasks: list[asyncio.Task],
+    trading: TradingSettings,
 ) -> None:
-    """MarketData/Strategy/Executor를 조립한다.
+    """보유 종목 매도 감시(시그널 → RiskManager → OrderExecutor)를 시작한다.
 
-    rest_client는 run()에서 _init_broker()로 이미 initialize()까지 끝낸
-    인스턴스를 그대로 재사용한다 (읽기 전용 포지션 동기화와 별도 인스턴스를
-    만들지 않기 위함).
+    자동 매수는 연결하지 않는다.
 
     Args:
-        tasks: run()의 잔여 태스크 취소 목록. feed/engine은 자체 stop() 훅이
-               없으므로 이 리스트에 등록해 종료 시 명시적으로 취소한다.
+        rest_client: run()에서 initialize()까지 끝낸 클라이언트를 재사용한다.
+        tasks: run()의 잔여 태스크 취소 목록. 감시 루프는 스스로 끝나지 않으므로
+               이 리스트에 등록해 종료 시 취소한다.
+        trading: 자동 매도 대상 종목 설정.
     """
-    try:
-        from core.execution.executor import OrderExecutor
-        from core.marketdata.feed import MarketDataFeed
-        from core.strategy.engine import StrategyEngine
-
-        async def _run_trading() -> None:
-            feed = MarketDataFeed(rest_client=rest_client, poll_interval=2.0)
-            engine = StrategyEngine(bus=bus)
-            OrderExecutor(rest_client=rest_client, store=store, bus=bus)
-
-            logger.info("Toss 트레이딩 모듈 시작 완료 (REST 폴링 모드)")
-            async with asyncio.TaskGroup() as inner_tg:
-                inner_tg.create_task(feed.run(), name="toss-market-data-feed")
-                inner_tg.create_task(engine.run(), name="strategy-engine")
-
-        tasks.append(tg.create_task(_run_trading(), name="toss-trading"))
-
-    except Exception as exc:
-        logger.error("Toss 트레이딩 모듈 시작 실패: %s", exc, exc_info=True)
-        raise RuntimeError(f"트레이딩 모듈 초기화 실패 — 실전 주문 불가: {exc}") from exc
+    monitor = HoldingSellMonitor(
+        rest_client=rest_client,
+        risk=risk,
+        executor=OrderExecutor(rest_client=rest_client, store=store, bus=bus),
+        store=store,
+        bus=bus,
+        symbols=trading.auto_sell_symbols,
+    )
+    tasks.append(tg.create_task(monitor.run(), name="holding-sell-monitor"))
 
 
 # ---------------------------------------------------------------------------
@@ -496,7 +488,7 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1", help="Control API 호스트")
     parser.add_argument("--port", type=int, default=8000, help="Control API 포트")
     parser.add_argument(
-        "--with-trading", action="store_true", help="MarketData/Strategy/Executor 포함"
+        "--with-trading", action="store_true", help="보유 종목 자동 매도(실주문) 포함"
     )
     parser.add_argument(
         "--with-info",

@@ -227,7 +227,13 @@ class TossRestClient:
                 # TossConflictError로 구별 — cancel_order에서 명시적으로 catch해 재조회 처리
                 raise TossConflictError(f"Toss API 409 충돌 (code={err_code}): {body}")
 
-            resp.raise_for_status()
+            try:
+                resp.raise_for_status()
+            except httpx.HTTPStatusError as exc:
+                # 거절 사유(호가 단위, 고액 주문 확인 등)는 본문에만 있어 메시지에 덧붙인다.
+                raise httpx.HTTPStatusError(
+                    f"{exc} — {exc.response.text[:300]}", request=exc.request, response=exc.response
+                ) from exc
 
             body = resp.json()
             if "error" in body:
@@ -409,10 +415,13 @@ class TossRestClient:
             "symbol": order.symbol,
             "side": side,
             "orderType": order_type,
-            "quantity": order.qty,
+            "quantity": str(order.qty),  # 스펙: decimal 문자열
         }
         if order.order_type == OrderType.LIMIT:
-            body["price"] = str(Decimal(str(order.price)))
+            price = Decimal(str(order.price))
+            # 국내는 정수(원)만 허용 — float에서 온 "70000.0"을 그대로 보내지 않는다.
+            is_whole = price == price.to_integral_value()
+            body["price"] = str(int(price)) if is_whole else str(price)
 
         data = await self._request_order("POST", "/api/v1/orders", json=body)
         result = data.get("result", {})
@@ -972,12 +981,13 @@ class TossRestClient:
             try:
                 ts = datetime.fromisoformat(str(raw_ts).replace("Z", "+00:00"))
             except Exception:
+                # 현재 시각으로 대체하면 과거 봉이 당일 봉으로 둔갑해 매도 판단에 쓰인다.
                 logger.warning(
-                    "get_candles: 타임스탬프 파싱 실패 (raw=%r, symbol=%s) — 현재 시각으로 대체",
+                    "get_candles: 타임스탬프 파싱 실패 (raw=%r, symbol=%s) — 해당 봉 제외",
                     raw_ts,
                     symbol,
                 )
-                ts = datetime.now(UTC)
+                continue
             candles.append(
                 TossCandle(
                     timestamp=ts,
@@ -989,6 +999,8 @@ class TossRestClient:
                     currency=item.get("currency", "KRW"),
                 )
             )
+        # Toss는 최신 순으로 응답한다. 지표 계산은 모두 오래된 순을 전제한다.
+        candles.sort(key=lambda c: c.timestamp)
         return candles
 
 
@@ -998,24 +1010,22 @@ class TossRestClient:
 
 
 def _parse_kr_market_day(raw: dict[str, Any]) -> KrMarketDay:
-    """Toss KrMarketDay 원시 객체를 KrMarketDay로 변환한다."""
-    integrated = raw.get("integrated") or {}
-    is_open = bool(integrated)  # 빈 dict(휴장일)이면 False
+    """Toss KrMarketDay 원시 객체를 KrMarketDay로 변환한다 (휴장일은 integrated가 null)."""
+    regular = (raw.get("integrated") or {}).get("regularMarket") or {}
     return KrMarketDay(
         date=raw.get("date", ""),
-        is_open=is_open,
-        open_time=integrated.get("open") if integrated else None,
-        close_time=integrated.get("close") if integrated else None,
+        is_open=bool(regular),
+        open_time=regular.get("startTime"),
+        close_time=regular.get("endTime"),
     )
 
 
 def _parse_us_market_day(raw: dict[str, Any]) -> UsMarketDay:
-    """Toss UsMarketDay 원시 객체를 UsMarketDay로 변환한다."""
-    regular = raw.get("regular") or {}
-    is_open = bool(regular)
+    """Toss UsMarketDay 원시 객체를 UsMarketDay로 변환한다 (휴장일은 regularMarket이 null)."""
+    regular = raw.get("regularMarket") or {}
     return UsMarketDay(
         date=raw.get("date", ""),
-        is_open=is_open,
-        regular_open=regular.get("open") if regular else None,
-        regular_close=regular.get("close") if regular else None,
+        is_open=bool(regular),
+        regular_open=regular.get("startTime"),
+        regular_close=regular.get("endTime"),
     )

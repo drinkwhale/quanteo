@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 
 import pytest
 
@@ -346,3 +347,12 @@ class TestOrderMarket:
         order = RiskManager().check_exit(position, current_price=100.0)
         assert order is not None
         assert order.market == Market.OVERSEAS
+
+
+def test_sell_ignores_daily_limit_and_buy_does_not():
+    rm = RiskManager(RiskConfig(max_daily_orders=0))
+    pos = Position(symbol="005930", market=Market.OVERSEAS, qty=10, avg_price=100.0)
+    result = rm.evaluate(replace(_ratio_sell(1.0), market="overseas"), Portfolio(positions={"005930": pos}), sellable_qty=4)
+    assert isinstance(result, Order)
+    assert (result.qty, result.market) == (4, Market.OVERSEAS)
+    assert isinstance(rm.evaluate(_signal(qty=1, price=1.0), _empty_portfolio()), Rejection)

@@ -16,6 +16,7 @@ from core.strategy.plugins.bbc_sell import (
     check_sell_principle_1,
     check_sell_principle_2,
     detect_45_degree_decline,
+    evaluate_daily_sell,
     evaluate_sell,
 )
 
@@ -327,3 +328,32 @@ def test_evaluate_sell_none():
         volume_ma20=1000.0,
     )
     assert result is None
+
+
+def _daily(today: tuple[float, float, int], tail: tuple[float, ...] = ()) -> list[Candle]:
+    """100에서 오르는 30일(마지막 며칠은 tail로 교체) + 당일 봉(시가, 종가, 거래량)."""
+    closes = [100.0 + i for i in range(30 - len(tail))] + list(tail)
+    past = [make_candle(c, c, c, c, 1000) for c in closes]
+    open_p, close, volume = today
+    return [*past, make_candle(open_p, max(open_p, close), min(open_p, close), close, volume)]
+
+
+# 5일선(134) 아래, 20일선(122)보다 5% 넘게 위
+_ABOVE_MA20 = _daily((131.0, 130.0, 5000), tail=(135.0, 135.0, 135.0, 135.0))
+
+
+@pytest.mark.parametrize(
+    "candles,ratio",
+    [
+        (_daily((135.0, 131.0, 5000)), 0.4),  # 1원칙: 5일선 위 + 거래량 급증 + 음봉
+        (_daily((131.0, 131.0, 5000)), 0.3),  # 1원칙: 5일선 위 + 거래량 급증 + 십자형
+        (_ABOVE_MA20, 0.5),  # 2원칙: 5일선과 20일선 사이 + 음봉
+        (_daily((126.0, 121.0, 5000)), 1.0),  # 2원칙 특별: 20일선 바로 위 + 장대음봉
+        (_daily((120.0, 100.0, 1000)), 1.0),  # 5일선·20일선 동시 이탈
+        (_daily((129.0, 131.0, 1000)), None),
+        (_daily((120.0, 100.0, 1000))[-19:], None),  # 봉 부족
+    ],
+)
+def test_evaluate_daily_sell(candles: list[Candle], ratio: float | None):
+    decision = evaluate_daily_sell(candles)
+    assert (decision.sell_ratio if decision else None) == ratio

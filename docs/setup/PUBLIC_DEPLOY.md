@@ -80,5 +80,6 @@ bash scripts/check_public_deploy.sh     # 인증·포트 구성 점검 (임시 �
 공인 IP가 바뀌면 `sslip.io` 주소도 바뀐다. AWS Elastic IP로 고정하거나 `.env`의
 `QUANTEO_DOMAIN`을 고친 뒤 `docker compose up -d`를 실행한다.
 
-자동매매는 기본으로 꺼져 있다(`--with-trading` 미포함). 단, 대시보드의 주문 취소·정정은
+자동 매도는 기본으로 꺼져 있다. 켜려면 `quanteo.yaml`의 `trading.auto_sell_symbols`에 종목을 적고
+실행 명령에 `--with-trading --i-understand-real-money`를 넣는다. 단, 대시보드의 주문 취소·정정은
 실제 계좌에 적용된다.

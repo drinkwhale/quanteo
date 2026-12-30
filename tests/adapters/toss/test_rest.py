@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock
 
 import httpx
@@ -398,7 +399,35 @@ async def test_place_order_request_includes_client_order_id():
     sent_body = call_kwargs.get("json", {})
     assert sent_body.get("clientOrderId") == "test-uuid-1234"
     assert sent_body.get("side") == "BUY"
-    assert sent_body.get("quantity") == 10
+    assert sent_body.get("quantity") == "10"
+    assert sent_body.get("price") == "75000"
+
+
+@pytest.mark.asyncio
+async def test_place_order_keeps_decimal_price():
+    http = AsyncMock()
+    http.request = AsyncMock(return_value=_mock_resp(200, {"result": {"orderId": "order-us"}}))
+    client = _make_client(http)
+    client._account_seq = "1"
+
+    await client.place_order(replace(_make_order(), market=Market.OVERSEAS, price=131.57))
+
+    assert http.request.call_args.kwargs["json"]["price"] == "131.57"
+
+
+@pytest.mark.asyncio
+async def test_http_error_message_includes_broker_reason():
+    request = httpx.Request("GET", "https://broker.test")
+    response = httpx.Response(
+        400, request=request, json={"error": {"code": "confirm-high-value-required"}}
+    )
+    http = AsyncMock()
+    http.request.return_value = response
+    client = _make_client(http)
+
+    with pytest.raises(httpx.HTTPStatusError, match="confirm-high-value-required") as exc_info:
+        await client.get_price("005930")
+    assert exc_info.value.response.status_code == 400
 
 
 # ---------------------------------------------------------------------------

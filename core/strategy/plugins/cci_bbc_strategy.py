@@ -49,7 +49,7 @@ from core.strategy.indicators.ma import (
 from core.strategy.indicators.ma import PricePosition
 from core.strategy.multi_timeframe import MultiTimeframeData
 from core.strategy.plugins.bbc_buy import BbcBuySignal, evaluate_buy
-from core.strategy.plugins.bbc_sell import SellAction, detect_45_degree_decline, evaluate_sell
+from core.strategy.plugins.bbc_sell import SELL_RATIO, detect_45_degree_decline, evaluate_sell
 from core.strategy.plugins.intraday_signal import (
     ConfirmedSignal,
     IntradaySignalType,
@@ -59,15 +59,6 @@ from core.strategy.plugins.intraday_signal import (
 from core.strategy.timeframe_judge import MarketDirection, TimeframeJudge
 
 logger = logging.getLogger(__name__)
-
-
-# 매도 행동별 보유 수량 대비 비율
-_SELL_RATIO: dict[SellAction, float] = {
-    SellAction.FULL_EXIT: 1.0,
-    SellAction.PARTIAL_30PCT: 0.3,
-    SellAction.PARTIAL_40PCT: 0.4,
-    SellAction.PARTIAL_50PCT: 0.5,
-}
 
 
 # ============================================================================
@@ -400,10 +391,10 @@ class CciBbcStrategy:
             volume_ma20=volume_ma20,
         )
         if bbc_sell:
-            ratio = _SELL_RATIO[bbc_sell.action]
+            ratio = SELL_RATIO[bbc_sell.action]
             if ratio < 1.0:
                 # 분할 매도는 하루 1회 — 틱마다 반복되면 남은 물량이 연쇄 매도된다.
-                # 시그널 기준이라 주문 실패나 재시작을 알지 못한다 (specs/tasks.md 주문 연결 선행 과제).
+                # 시그널 기준의 메모리 값이다. 실주문은 HoldingSellMonitor가 DB에 따로 기록한다.
                 # 미국 장은 KST 자정을 넘기므로 현지 날짜로 센다.
                 exchange_tz = _US_EASTERN if tick.market == "overseas" else _KST
                 trade_date = tick.timestamp.astimezone(exchange_tz).date()

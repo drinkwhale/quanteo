@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
+import httpx
+
 from core.events.bus import EventBus
 from core.events.types import Event, EventType
 from core.risk.models import Order
@@ -55,6 +57,21 @@ class OrderAck:
     raw: dict[str, Any]
 
 
+class OrderNotSentError(RuntimeError):
+    """브로커에 보내기 전에 실패해 주문이 나가지 않은 것이 확실한 오류."""
+
+
+def is_definite_rejection(exc: Exception) -> bool:
+    """주문이 접수되지 않은 것이 확실한 오류인지 판단한다. 타임아웃·5xx는 접수됐을 수 있다."""
+    if isinstance(exc, OrderNotSentError):
+        return True
+    return (
+        isinstance(exc, httpx.HTTPStatusError)
+        and 400 <= exc.response.status_code < 500
+        and exc.response.status_code != 408
+    )
+
+
 # ---------------------------------------------------------------------------
 # Order Executor
 # ---------------------------------------------------------------------------
@@ -90,7 +107,10 @@ class OrderExecutor:
             OrderAck: 브로커 응답 요약.
 
         Raises:
-            RuntimeError: 브로커 API 호출 실패 시.
+            OrderNotSentError: 주문 기록에 실패해 전송하지 않은 경우.
+            Exception: 브로커 API 호출 실패 시 원래 예외. ORDER_REJECTED는 접수되지 않은 것이
+                확실할 때만 발행하므로, 그 외의 경우는 호출자가 is_definite_rejection()으로
+                구분해 알려야 한다.
         """
         # 멱등성 체크 — 이미 처리된 주문이면 DB에서 반환
         existing = await self._fetch_existing(order.client_order_id)
@@ -112,40 +132,40 @@ class OrderExecutor:
         now = datetime.now(UTC).isoformat()
 
         # DB에 pending 상태로 저장
-        await self._store.conn.execute(
-            """
-            INSERT INTO orders
-                (client_order_id, symbol, market, env, side, order_type, qty, price, status, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
-            """,
-            (
-                order.client_order_id,
-                order.symbol,
-                order.market.value,
-                "prod",
-                order.side.value,
-                order.order_type.value,
-                order.qty,
-                order.price,
-                now,
-                now,
-            ),
-        )
-        await self._store.conn.commit()
+        try:
+            await self._store.conn.execute(
+                """
+                INSERT INTO orders
+                    (client_order_id, symbol, market, env, side, order_type, qty, price, status, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+                """,
+                (
+                    order.client_order_id,
+                    order.symbol,
+                    order.market.value,
+                    "prod",
+                    order.side.value,
+                    order.order_type.value,
+                    order.qty,
+                    order.price,
+                    now,
+                    now,
+                ),
+            )
+            await self._store.conn.commit()
+        except Exception as exc:
+            logger.exception("주문 기록 실패 — 전송하지 않음 (client_id=%s)", order.client_order_id)
+            self._publish_rejected(order, exc)
+            raise OrderNotSentError(f"주문 기록 실패로 전송하지 않음: {exc}") from exc
 
         # Broker API 호출
         try:
             ack = await self._rest.place_order(order)
         except Exception as exc:
             logger.error("주문 전송 실패: %s (client_id=%s)", exc, order.client_order_id)
+            if is_definite_rejection(exc):
+                self._publish_rejected(order, exc)
             await self._store.update_order_status(order.client_order_id, "rejected")
-            self._bus.publish_nowait(
-                Event(
-                    type=EventType.ORDER_REJECTED,
-                    payload={"client_order_id": order.client_order_id, "reason": str(exc)},
-                    source="executor",
-                )
-            )
             raise
 
         # DB 상태 업데이트 (submitted)
@@ -247,6 +267,21 @@ class OrderExecutor:
     # ------------------------------------------------------------------
     # 내부 헬퍼
     # ------------------------------------------------------------------
+
+    def _publish_rejected(self, order: Order, exc: Exception) -> None:
+        self._bus.publish_nowait(
+            Event(
+                type=EventType.ORDER_REJECTED,
+                payload={
+                    "client_order_id": order.client_order_id,
+                    "symbol": order.symbol,
+                    "side": order.side.value,
+                    "qty": order.qty,
+                    "reason": str(exc) or type(exc).__name__,
+                },
+                source="executor",
+            )
+        )
 
     async def _fetch_existing(self, client_order_id: str) -> dict | None:
         """client_order_id로 기존 주문을 조회한다."""

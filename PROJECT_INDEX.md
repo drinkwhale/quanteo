@@ -61,6 +61,7 @@ quanteo/
 │   │   ├── bus.py            # EventBus (asyncio.Queue pub/sub)
 │   │   └── types.py          # Event, EventType 정의
 │   ├── execution/executor.py # OrderExecutor (주문전송·체결추적·멱등성)
+│   ├── execution/holding_sell_monitor.py # HoldingSellMonitor (보유 종목 매도 시그널 → 실주문, --with-trading 전용)
 │   ├── marketdata/
 │   │   ├── feed.py           # MarketDataFeed (REST 폴링, Toss용)
 │   │   ├── models.py         # Tick, Quote, Candle 내부 표준 타입
@@ -198,7 +199,7 @@ quanteo/
 # Python 코어
 uv sync
 uv run python -m core.app                              # vps(모의투자), Control API만
-uv run python -m core.app --with-trading               # 시장데이터·전략·주문 포함
+uv run python -m core.app --with-trading --i-understand-real-money  # 보유 종목 자동 매도(실주문) 포함
 uv run python -m core.app --with-info                  # 정보 수집·알람 서브시스템 포함
 uv run python -m core.app --env prod --i-understand-real-money  # 실전 (이중 확인 필수)
 uv run pytest                                          # 테스트 (393 cases)

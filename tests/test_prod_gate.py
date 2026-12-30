@@ -66,3 +66,33 @@ async def test_run_with_confirmed_passes_gate():
         )
 
     assert not isinstance(exc_info.value, TradingGateError)
+
+
+@pytest.mark.asyncio
+async def test_start_trading_tasks_passes_allowed_symbols_to_monitor(monkeypatch):
+    """--with-trading이면 설정에서 허용한 종목으로 자동 매도 감시가 시작된다."""
+    import asyncio
+
+    from core import app
+    from core.config.settings import TradingSettings
+
+    started = []
+
+    async def fake_run(self) -> None:
+        started.append(self._symbols)
+
+    monkeypatch.setattr(app.HoldingSellMonitor, "run", fake_run)
+    tasks: list[asyncio.Task] = []
+    async with asyncio.TaskGroup() as tg:
+        app._start_trading_tasks(
+            tg, None, None, None, None, tasks, TradingSettings(auto_sell_symbols=["005930"])
+        )
+
+    assert started == [["005930"]]
+    assert len(tasks) == 1
+
+
+def test_auto_sell_is_off_by_default():
+    from core.config.settings import TradingSettings
+
+    assert TradingSettings().auto_sell_symbols == []
