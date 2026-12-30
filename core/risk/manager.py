@@ -13,6 +13,7 @@ import logging
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
+from core.config.settings import Market
 from core.events.bus import EventBus
 from core.events.types import Event, EventType
 from core.risk.models import (
@@ -79,12 +80,14 @@ class RiskManager:
     # 공개 API
     # ------------------------------------------------------------------
 
-    def evaluate(self, signal: Signal, portfolio: Portfolio) -> Order | Rejection:
+    def evaluate(
+        self, signal: Signal, portfolio: Portfolio, sellable_qty: int | None = None
+    ) -> Order | Rejection:
         """시그널을 검증해 주문 또는 거부를 반환한다.
 
         검증 순서:
         1. 킬스위치 수준 확인
-        2. 일일 주문 횟수 한도
+        2. 일일 주문 횟수 한도 (BUY만 — 청산이 한도에 막히면 안 된다)
         3. 총 노출 한도 (BUY만)
         4. 종목당 포지션 가치 한도 (BUY만)
         5. 수량 확정 (BUY: REDUCE 축소, SELL: sell_ratio를 보유 수량으로 환산)
@@ -93,6 +96,7 @@ class RiskManager:
         Args:
             signal: Strategy Engine이 발행한 시그널.
             portfolio: 현재 포트폴리오 스냅샷.
+            sellable_qty: 브로커가 알려준 매도 가능 수량. 지정하면 SELL 수량을 이 값으로 제한한다.
 
         Returns:
             Order: 검증 통과 시.
@@ -111,8 +115,8 @@ class RiskManager:
                 reason="시장가 BUY 주문은 리스크 체크 불가 — 지정가(price 지정) 사용",
             )
 
-        # 2) 일일 주문 횟수
-        if rejection := self._check_daily_orders(signal):
+        # 2) 일일 주문 횟수 (BUY)
+        if signal.side == SignalSide.BUY and (rejection := self._check_daily_orders(signal)):
             return rejection
 
         # 3) 총 노출 한도 (BUY)
@@ -129,13 +133,16 @@ class RiskManager:
         else:
             held = portfolio.positions.get(signal.symbol)
             qty = signal.resolve_sell_qty(held.qty if held else 0)
+            if sellable_qty is not None:
+                qty = min(qty, sellable_qty)
             if qty < 1:
-                return Rejection(signal=signal, reason=f"매도할 보유 수량 없음 ({signal.symbol})")
+                return Rejection(signal=signal, reason=f"매도 가능한 보유 수량 없음 ({signal.symbol})")
         if qty < 1:
             return Rejection(signal=signal, reason="REDUCE 적용 후 수량이 0 이하")
 
         # 6) 주문 생성
-        order = self._build_order(signal, qty)
+        held = portfolio.positions.get(signal.symbol)
+        order = self._build_order(signal, qty, held.market if held else None)
         self._daily_order_count += 1
         logger.info(
             "주문 승인: %s %s %s %d주 (client_id=%s)",
@@ -167,13 +174,13 @@ class RiskManager:
             reason = f"손절 ({pnl_pct:.2%} <= {self._config.stop_loss_pct:.2%})"
             logger.warning("손절 트리거: %s %s", position.symbol, reason)
             signal = self._make_exit_signal(position, reason)
-            return self._build_order(signal, position.qty)
+            return self._build_order(signal, position.qty, position.market)
 
         if pnl_pct >= self._config.take_profit_pct:
             reason = f"익절 ({pnl_pct:.2%} >= {self._config.take_profit_pct:.2%})"
             logger.info("익절 트리거: %s %s", position.symbol, reason)
             signal = self._make_exit_signal(position, reason)
-            return self._build_order(signal, position.qty)
+            return self._build_order(signal, position.qty, position.market)
 
         return None
 
@@ -281,13 +288,11 @@ class RiskManager:
             return reduced
         return qty
 
-    def _build_order(self, signal: Signal, qty: int) -> Order:
+    def _build_order(self, signal: Signal, qty: int, market: Market | None = None) -> Order:
         """Signal로부터 Order를 생성한다."""
-        from core.config.settings import Market
-
         return Order(
             symbol=signal.symbol,
-            market=Market.DOMESTIC,  # 추후 Signal에 market 필드 추가 시 변경
+            market=market or Market.DOMESTIC,  # Signal에는 시장 정보가 없다
             side=OrderSide.BUY if signal.side == SignalSide.BUY else OrderSide.SELL,
             order_type=OrderType.LIMIT if signal.price else OrderType.MARKET,
             qty=qty,

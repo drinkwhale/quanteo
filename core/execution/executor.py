@@ -142,7 +142,13 @@ class OrderExecutor:
             self._bus.publish_nowait(
                 Event(
                     type=EventType.ORDER_REJECTED,
-                    payload={"client_order_id": order.client_order_id, "reason": str(exc)},
+                    payload={
+                        "client_order_id": order.client_order_id,
+                        "symbol": order.symbol,
+                        "side": order.side.value,
+                        "qty": order.qty,
+                        "reason": str(exc) or type(exc).__name__,
+                    },
                     source="executor",
                 )
             )

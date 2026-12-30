@@ -398,7 +398,8 @@ async def test_place_order_request_includes_client_order_id():
     sent_body = call_kwargs.get("json", {})
     assert sent_body.get("clientOrderId") == "test-uuid-1234"
     assert sent_body.get("side") == "BUY"
-    assert sent_body.get("quantity") == 10
+    assert sent_body.get("quantity") == "10"
+    assert sent_body.get("price") == "75000"
 
 
 # ---------------------------------------------------------------------------

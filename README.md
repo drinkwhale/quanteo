@@ -200,7 +200,7 @@ uv run python -m core.app --env prod --with-trading --i-understand-real-money
 | `--market`                  | `domestic`  | 시장 (`domestic` / `overseas`)             |
 | `--host`                    | `127.0.0.1` | Control API 바인드 호스트                  |
 | `--port`                    | `8000`      | Control API 바인드 포트                    |
-| `--with-trading`            | off         | MarketData / Strategy / Executor 포함 여부 |
+| `--with-trading`            | off         | 보유 종목 자동 매도(실주문) 포함 여부      |
 | `--i-understand-real-money` | off         | prod 환경 이중 확인 플래그                 |
 
 ### Docker

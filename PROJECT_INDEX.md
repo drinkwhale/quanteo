@@ -61,6 +61,7 @@ quanteo/
 │   │   ├── bus.py            # EventBus (asyncio.Queue pub/sub)
 │   │   └── types.py          # Event, EventType 정의
 │   ├── execution/executor.py # OrderExecutor (주문전송·체결추적·멱등성)
+│   ├── execution/holding_sell_monitor.py # HoldingSellMonitor (보유 종목 매도 시그널 → 실주문, --with-trading 전용)
 │   ├── marketdata/
 │   │   ├── feed.py           # MarketDataFeed (REST 폴링, Toss용)
 │   │   ├── models.py         # Tick, Quote, Candle 내부 표준 타입

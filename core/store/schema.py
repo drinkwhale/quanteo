@@ -144,6 +144,14 @@ CREATE_INDEXES = [
 ]
 
 # 실행 순서 (FK 의존성 고려)
+# 실주문 분할 매도의 하루 1회 제한 (재시작 후에도 유지)
+CREATE_PARTIAL_SELLS = """
+CREATE TABLE IF NOT EXISTS partial_sells (
+    symbol      TEXT    PRIMARY KEY,
+    trade_date  TEXT    NOT NULL   -- 거래소 현지 날짜 (YYYY-MM-DD)
+)
+"""
+
 ALL_TABLES: list[str] = [
     CREATE_POSITIONS,
     CREATE_ORDERS,
@@ -154,4 +162,5 @@ ALL_TABLES: list[str] = [
     CREATE_WATCHLIST,
     CREATE_MARKET_DATA,
     CREATE_ACTIVE_SYMBOLS,
+    CREATE_PARTIAL_SELLS,
 ]

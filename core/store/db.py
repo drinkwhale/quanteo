@@ -250,6 +250,28 @@ class StateStore:
             )
         await self.conn.commit()
 
+    async def get_partial_sell_date(self, symbol: str) -> str | None:
+        """마지막 분할 매도 거래일(YYYY-MM-DD)을 반환한다. 없으면 None."""
+        cursor = await self.conn.execute(
+            "SELECT trade_date FROM partial_sells WHERE symbol = ?", (symbol,)
+        )
+        row = await cursor.fetchone()
+        return row["trade_date"] if row else None
+
+    async def record_partial_sell(self, symbol: str, trade_date: str) -> None:
+        """분할 매도 거래일을 기록한다."""
+        await self.conn.execute(
+            "INSERT INTO partial_sells (symbol, trade_date) VALUES (?, ?) "
+            "ON CONFLICT(symbol) DO UPDATE SET trade_date = excluded.trade_date",
+            (symbol, trade_date),
+        )
+        await self.conn.commit()
+
+    async def clear_partial_sell(self, symbol: str) -> None:
+        """브로커가 주문을 거절했을 때 기록을 지워 그날 다시 시도할 수 있게 한다."""
+        await self.conn.execute("DELETE FROM partial_sells WHERE symbol = ?", (symbol,))
+        await self.conn.commit()
+
     async def upsert_broker_order(
         self,
         *,

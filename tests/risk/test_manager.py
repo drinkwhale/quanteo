@@ -313,3 +313,12 @@ class TestSellRatio:
         result = rm.evaluate(_ratio_sell(1.0), _portfolio_with("005930", 10, 50000.0))
         assert isinstance(result, Order)
         assert result.qty == 10
+
+
+def test_sell_ignores_daily_limit_and_buy_does_not():
+    rm = RiskManager(RiskConfig(max_daily_orders=0))
+    pos = Position(symbol="005930", market=Market.OVERSEAS, qty=10, avg_price=100.0)
+    result = rm.evaluate(_ratio_sell(1.0), Portfolio(positions={"005930": pos}), sellable_qty=4)
+    assert isinstance(result, Order)
+    assert (result.qty, result.market) == (4, Market.OVERSEAS)
+    assert isinstance(rm.evaluate(_signal(qty=1, price=1.0), _empty_portfolio()), Rejection)

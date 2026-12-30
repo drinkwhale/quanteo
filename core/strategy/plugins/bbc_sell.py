@@ -27,7 +27,12 @@ from typing import Literal
 import numpy as np
 
 from core.marketdata.models import Candle
-from core.strategy.indicators.ma import CandleClass, classify_candle, is_large_candle
+from core.strategy.indicators.ma import (
+    CandleClass,
+    calculate_sma,
+    classify_candle,
+    is_large_candle,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +52,15 @@ class SellAction(StrEnum):
     PARTIAL_30PCT = "partial_30pct"  # 30% 분할 매도
     PARTIAL_40PCT = "partial_40pct"  # 40% 분할 매도
     PARTIAL_50PCT = "partial_50pct"  # 50% 분할 매도
+
+
+# 매도 행동별 보유 수량 대비 비율
+SELL_RATIO: dict[SellAction, float] = {
+    SellAction.FULL_EXIT: 1.0,
+    SellAction.PARTIAL_30PCT: 0.3,
+    SellAction.PARTIAL_40PCT: 0.4,
+    SellAction.PARTIAL_50PCT: 0.5,
+}
 
 
 @dataclass(frozen=True)
@@ -327,3 +341,57 @@ def evaluate_sell(
         current_volume=current_volume,
         volume_ma20=volume_ma20,
     )
+
+
+@dataclass(frozen=True)
+class DailySellDecision:
+    """일봉만으로 내린 매도 판단.
+
+    Attributes:
+        sell_ratio: 보유 수량 대비 매도 비율 (1.0이면 전량).
+        reason: 판단 근거.
+    """
+
+    sell_ratio: float
+    reason: str
+
+
+def evaluate_daily_sell(candles: list[Candle]) -> DailySellDecision | None:
+    """일봉으로 판단할 수 있는 매도 규칙만 평가한다 (실주문용).
+
+    CciBbcStrategy의 매도 규칙 중 5일선·20일선 동시 이탈과 매도 1·2원칙만 본다.
+    ④번·②번 유형과 45도 하락은 장중 봉, 헤드앤숄더는 주봉 기준이라 일봉을 넣으면
+    다른 의미가 되므로 제외한다.
+
+    Args:
+        candles: 일봉 (오래된 순). 마지막 봉은 진행 중인 당일 봉이며, 그 종가와 거래량을
+            현재가와 당일 누적 거래량으로 쓴다.
+
+    Returns:
+        매도 판단. 조건이 없거나 일봉이 20개 미만이면 None.
+    """
+    if len(candles) < 20:
+        logger.warning("evaluate_daily_sell: 일봉 %d개 < 20 — 매도 판단 보류", len(candles))
+        return None
+
+    closes = [c.close for c in candles]
+    price = closes[-1]
+    ma5 = calculate_sma(closes, 5)[-1]
+    ma20 = calculate_sma(closes, 20)[-1]
+
+    if price < ma5 and price < ma20:
+        return DailySellDecision(
+            1.0, f"즉시전량매도: price({price}) < ma5({ma5:.2f}) AND ma20({ma20:.2f})"
+        )
+
+    signal = evaluate_sell(
+        current_price=price,
+        ma5=ma5,
+        ma20=ma20,
+        candles=candles,
+        current_volume=candles[-1].volume,
+        volume_ma20=calculate_sma([c.volume for c in candles], 20)[-1],
+    )
+    if signal is None:
+        return None
+    return DailySellDecision(SELL_RATIO[signal.action], signal.reason)

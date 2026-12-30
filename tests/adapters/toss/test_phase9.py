@@ -509,15 +509,60 @@ async def test_get_price_limits_no_limit_market_returns_none():
 # T052 — 마켓 캘린더 & 개장 여부
 # ---------------------------------------------------------------------------
 
+_KR_SESSIONS = {
+    "preMarket": {
+        "startTime": "2026-06-29T08:00:00.000+09:00",
+        "endTime": "2026-06-29T09:00:00.000+09:00",
+    },
+    "regularMarket": {
+        "startTime": "2026-06-29T09:00:00.000+09:00",
+        "endTime": "2026-06-29T15:30:00.000+09:00",
+    },
+}
+
+
+@pytest.mark.asyncio
+async def test_get_market_calendar_us_reads_regular_market():
+    session = {
+        "startTime": "2026-12-30T23:30:00.000+09:00",
+        "endTime": "2026-12-31T06:00:00.000+09:00",
+    }
+    day = {"date": "2026-12-30", "dayMarket": None, "regularMarket": session}
+    holiday = {"date": "2026-12-25", "dayMarket": None, "regularMarket": None}
+    client = _make_client(
+        {"result": {"today": day, "previousBusinessDay": holiday, "nextBusinessDay": day}}
+    )
+
+    cal = await client.get_market_calendar_us()
+
+    assert cal.today.is_open is True
+    assert cal.today.regular_open == session["startTime"]
+    assert cal.today.regular_close == session["endTime"]
+    assert cal.previous_business_day.is_open is False
+
+
+@pytest.mark.asyncio
+async def test_get_candles_returns_oldest_first():
+    """Toss는 최신 순으로 응답하지만 지표 계산은 오래된 순을 전제한다."""
+    rows = [
+        {"timestamp": f"2026-06-{d}T00:00:00+09:00", "closePrice": str(d), "volume": "1"}
+        for d in (30, 29, 26)
+    ]
+    client = _make_client({"result": {"candles": rows}})
+
+    candles = await client.get_candles("005930", "1d", count=3)
+
+    assert [int(c.close_price) for c in candles] == [26, 29, 30]
+
 
 @pytest.mark.asyncio
 async def test_get_market_calendar_kr_is_open():
     body = {
         "result": {
-            "today": {"date": "2026-06-29", "integrated": {"open": "09:00", "close": "15:30"}},
+            "today": {"date": "2026-06-29", "integrated": _KR_SESSIONS},
             "previousBusinessDay": {
                 "date": "2026-06-26",
-                "integrated": {"open": "09:00", "close": "15:30"},
+                "integrated": _KR_SESSIONS,
             },
             "nextBusinessDay": {"date": "2026-06-30", "integrated": None},
         }
@@ -528,7 +573,8 @@ async def test_get_market_calendar_kr_is_open():
 
     assert cal.today.is_open is True
     assert cal.today.date == "2026-06-29"
-    assert cal.today.open_time == "09:00"
+    assert cal.today.open_time == "2026-06-29T09:00:00.000+09:00"
+    assert cal.today.close_time == "2026-06-29T15:30:00.000+09:00"
 
 
 @pytest.mark.asyncio
@@ -551,7 +597,7 @@ async def test_get_market_calendar_kr_closed_day():
 async def test_is_market_open_kr_returns_bool():
     body = {
         "result": {
-            "today": {"date": "2026-06-29", "integrated": {"open": "09:00", "close": "15:30"}},
+            "today": {"date": "2026-06-29", "integrated": _KR_SESSIONS},
             "previousBusinessDay": {"date": "2026-06-26", "integrated": None},
             "nextBusinessDay": {"date": "2026-06-30", "integrated": None},
         }

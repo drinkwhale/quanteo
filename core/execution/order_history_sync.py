@@ -3,11 +3,9 @@ OrderHistorySyncFeed — Toss 실계좌 주문 목록(list_orders)을 로컬 ord
 
 배경: 로컬 orders 테이블은 원래 OrderExecutor.submit()이 우리 봇 자신이 낸
 주문만 기록하는 용도로 설계됐다. 하지만 Toss는 모의투자 구분이 없는 단일
-계좌라, 사용자가 Toss 앱에서 직접 낸 주문도 실제 계좌 상태의 일부다. 그리고
-OrderExecutor.submit()은 현재 어떤 신호 파이프라인에도 연결돼 있지 않아
-(StrategyEngine이 SIGNAL을 발행해도 이를 소비해 RiskManager.evaluate()·
-executor.submit()을 호출하는 구독자가 없다), 로컬 DB만으로는 "주문내역"이
-실제 계좌 상태를 반영하지 못한다.
+계좌라, 사용자가 Toss 앱에서 직접 낸 주문도 실제 계좌 상태의 일부다. 우리 봇이
+내는 주문은 --with-trading의 자동 매도(HoldingSellMonitor)뿐이라, 로컬 기록만으로는
+"주문내역"이 실제 계좌 상태를 반영하지 못한다.
 
 이 피드는 Toss list_orders(status=OPEN/CLOSED)를 주기적으로 조회해 브로커를
 source of truth로 삼아 orders 테이블을 채운다 (PositionSyncFeed가 positions에

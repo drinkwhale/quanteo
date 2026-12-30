@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, SecretStr
@@ -88,6 +88,16 @@ class ScreenerSettings(BaseModel):
     krx_pw: str = ""  # KRX 레거시 로그인 PW (폴백용)
 
 
+class TradingSettings(BaseModel):
+    """실주문 설정. --with-trading일 때만 쓰인다.
+
+    auto_sell_symbols: 자동 매도를 허용할 종목 코드 목록. "all"이면 보유 종목 전체,
+    비어 있으면 자동 매도를 하지 않는다.
+    """
+
+    auto_sell_symbols: list[str] | Literal["all"] = []
+
+
 class Settings(BaseModel):
     """quanteo 전체 설정."""
 
@@ -97,6 +107,7 @@ class Settings(BaseModel):
     info: InfoSettings = InfoSettings()
     kis: KisSettings = KisSettings()
     screener: ScreenerSettings = ScreenerSettings()
+    trading: TradingSettings = TradingSettings()
 
 
 _DEFAULT_CONFIG_PATH = Path.home() / "quanteo" / "config" / "quanteo.yaml"
@@ -205,4 +216,5 @@ def load_settings(
         info=info,
         kis=kis,
         screener=screener,
+        trading=TradingSettings(**(raw.get("trading") or {})),
     )
