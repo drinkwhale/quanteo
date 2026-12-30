@@ -48,10 +48,14 @@ COPY --from=builder /build/screener/ ./screener/
 # pyproject.toml은 패키지 메타데이터용으로 포함
 COPY pyproject.toml ./
 
-# screener/data/cache/는 pykrx 일별 조회 결과를 parquet으로 캐싱하는 유일한
+# screener/data/cache/는 pykrx 일별 조회 결과를 parquet으로 캐싱하는
 # 런타임 쓰기 경로다 — COPY는 기본적으로 root 소유로 복사하므로, USER quanteo로
 # 전환하기 전에 이 디렉터리만 chown해 실제 실행 유저가 쓸 수 있게 한다.
 RUN chown -R quanteo:quanteo /app/screener/data/cache
+
+# OpenDartReader가 작업 디렉터리(/app)에 docs_cache/를 만들어 기업코드를 캐싱한다.
+# /app은 root 소유라 미리 만들어 두지 않으면 DART 조회가 전부 권한 오류로 실패한다.
+RUN install -d -o quanteo -g quanteo /app/docs_cache
 
 # 가상 환경 바이너리를 PATH에 추가
 ENV PATH="/app/.venv/bin:$PATH" \
