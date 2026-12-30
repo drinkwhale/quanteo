@@ -422,6 +422,9 @@ class TossRestClient:
             # 국내는 정수(원)만 허용 — float에서 온 "70000.0"을 그대로 보내지 않는다.
             is_whole = price == price.to_integral_value()
             body["price"] = str(int(price)) if is_whole else str(price)
+        if order.side == OrderSide.SELL:
+            # 1억원 이상이면 이 값 없이는 거절돼 청산이 막힌다. 매수는 착오주문 방지를 위해 넣지 않는다.
+            body["confirmHighValueOrder"] = True
 
         data = await self._request_order("POST", "/api/v1/orders", json=body)
         result = data.get("result", {})

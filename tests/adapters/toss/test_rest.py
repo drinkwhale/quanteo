@@ -404,6 +404,19 @@ async def test_place_order_request_includes_client_order_id():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("side,confirmed", [(OrderSide.SELL, True), (OrderSide.BUY, None)])
+async def test_only_sell_confirms_high_value_order(side, confirmed):
+    http = AsyncMock()
+    http.request = AsyncMock(return_value=_mock_resp(200, {"result": {"orderId": "order-hv"}}))
+    client = _make_client(http)
+    client._account_seq = "1"
+
+    await client.place_order(_make_order(side))
+
+    assert http.request.call_args.kwargs["json"].get("confirmHighValueOrder") is confirmed
+
+
+@pytest.mark.asyncio
 async def test_place_order_keeps_decimal_price():
     http = AsyncMock()
     http.request = AsyncMock(return_value=_mock_resp(200, {"result": {"orderId": "order-us"}}))
