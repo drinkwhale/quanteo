@@ -8,10 +8,12 @@ TICK / QUOTE / CANDLE처럼 고빈도 이벤트는 None을 반환해 알림을 �
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import asdict
 from typing import Any
 
 from core.events.types import Event, EventType
 from core.notifier.base import NotifyEvent, NotifyLevel
+from core.strategy.base import Signal
 
 # ---------------------------------------------------------------------------
 # 내부 헬퍼
@@ -44,6 +46,11 @@ def _signal(event: Event) -> NotifyEvent:
     symbol = _get(p, "symbol")
     direction = _get(p, "direction", "side")
     strategy = _get(p, "strategy", "strategy_id")
+    if isinstance(p, Signal):
+        p = {k: v for k, v in asdict(p).items() if v is not None}
+        if "sell_ratio" in p:  # 비율 매도의 qty는 쓰이지 않는 값이라 실제 수량으로 오해할 수 있다
+            del p["qty"]
+            p["sell_ratio"] = f"보유 수량의 {p['sell_ratio']:.0%}"
     return NotifyEvent(
         level=NotifyLevel.INFO,
         title=f"시그널 [{symbol}] {direction}",

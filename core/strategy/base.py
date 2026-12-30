@@ -31,7 +31,8 @@ class Signal:
     """전략이 생성하는 매매 시그널.
 
     전략은 이 객체를 반환하며, Risk Manager가 이를 받아 실제 주문으로 변환한다.
-    수량(qty)은 희망 수량이며, Risk Manager가 변동성 스케일링 후 조정할 수 있다.
+    수량(qty)은 희망 수량이며, Risk Manager가 최종 수량을 정한다 (BUY는 REDUCE 수준에서 축소,
+    SELL은 sell_ratio가 있으면 보유 수량으로 환산).
 
     Args:
         strategy: 시그널을 생성한 전략 이름.

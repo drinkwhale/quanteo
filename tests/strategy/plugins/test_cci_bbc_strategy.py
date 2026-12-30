@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 
@@ -14,7 +15,9 @@ from core.marketdata.models import Candle, Tick
 from core.strategy.base import MarketContext, Signal, SignalSide
 from core.strategy.multi_timeframe import MultiTimeframeData, TimeframeState
 from core.strategy.plugins.bbc_buy import BbcBuySignal, EntryTime, check_principle_2
+from core.strategy.plugins.bbc_sell import SellAction
 from core.strategy.plugins.cci_bbc_strategy import (
+    _SELL_RATIO,
     CciBbcStrategy,
     ReliabilityScore,
     calculate_position_size,
@@ -79,8 +82,8 @@ def _make_mtf(
     return MultiTimeframeData(
         symbol="TEST",
         daily=_make_timeframe_state(ma5=[daily_ma5], ma20=[daily_ma20], volume_ma20=[1000.0]),
-        weekly=_make_timeframe_state(cci=[weekly_cci]),
-        monthly=_make_timeframe_state(cci=[monthly_cci]),
+        weekly=_make_timeframe_state(cci=[weekly_cci] * 20, cci_signal=[weekly_cci - 10.0] * 20),
+        monthly=_make_timeframe_state(cci=[monthly_cci] * 20, cci_signal=[monthly_cci - 10.0] * 20),
         sixty_min=_make_timeframe_state(),
     )
 
@@ -567,13 +570,106 @@ def test_partial_exit_independent_of_score(price: float, open_p: float, volume: 
         assert signal.sell_ratio == expected
 
 
+def _force_buy(monkeypatch: pytest.MonkeyPatch, strategy: CciBbcStrategy) -> None:
+    """월봉 조건과 매도 조건만 통과하면 매수하도록 나머지 매수 조건을 충족시킨다."""
+    buy = BbcBuySignal(principle=2, entry_time=EntryTime.MORNING, reason="t")
+    monkeypatch.setattr("core.strategy.plugins.cci_bbc_strategy.calculate_position_size", lambda _: 0.3)
+    monkeypatch.setattr(strategy, "_check_bbc_buy", lambda *_: buy)
+
+
+@pytest.mark.parametrize(("monthly_cci", "buys"), [(100.0, True), (-100.0, False)])
+def test_new_buy_requires_bullish_month(monkeypatch: pytest.MonkeyPatch, monthly_cci: float, buys: bool):
+    strategy = CciBbcStrategy(symbol="TEST", mtf_data=_make_mtf(monthly_cci=monthly_cci))
+    _force_buy(monkeypatch, strategy)
+    signal = _run_tick(strategy, _make_tick())
+    assert (signal is not None and signal.side == SignalSide.BUY) is buys
+
+
 def test_no_buy_while_partial_sell_condition_holds(monkeypatch: pytest.MonkeyPatch):
     """분할 매도 직후 같은 조건이 이어지면 매수 신호가 있어도 되사지 않는다."""
     strategy, candles = _partial_sell_setup(monthly_cci=100.0)
-    monkeypatch.setattr("core.strategy.plugins.cci_bbc_strategy.calculate_position_size", lambda _: 0.3)
-    monkeypatch.setattr(
-        strategy, "_check_bbc_buy", lambda *_: BbcBuySignal(principle=2, entry_time=EntryTime.MORNING, volume_ok=True, reason="t")
-    )
+    _force_buy(monkeypatch, strategy)
     tick = _make_tick(price=102.0, volume=1600)
     assert _run_tick(strategy, tick, candles).side == SignalSide.SELL
     assert _run_tick(strategy, tick, candles) is None
+
+
+def test_principle_2_full_exit_not_blocked_by_same_day_partial():
+    """분할 매도한 날에도 20일선 바로 위 장대음봉(2원칙 특별 규칙)이면 전량 매도한다."""
+    strategy, candles = _partial_sell_setup()
+    strategy._mtf_data.daily.ma20[:] = [100.0]
+    assert _run_tick(strategy, _make_tick(price=102.0, volume=1600), candles).sell_ratio == 0.5
+    candles[-1] = _make_candle(open_p=112.0, high=112.5, low=101.5, close=102.0, volume=2100)
+    signal = _run_tick(strategy, _make_tick(price=102.0, volume=2100, minute=5), candles)
+    assert signal is not None
+    assert signal.sell_ratio == 1.0
+
+
+def test_partial_exit_once_per_us_session():
+    """미국 장은 KST 자정을 넘겨도 같은 거래일이다."""
+    strategy, candles = _partial_sell_setup()
+    before = replace(
+        _make_tick(price=102.0, volume=1600),
+        market="overseas",
+        timestamp=datetime(2026, 1, 5, 23, 59, tzinfo=_KST),
+    )
+    after = replace(before, timestamp=datetime(2026, 1, 6, 0, 1, tzinfo=_KST))
+    next_session = replace(before, timestamp=datetime(2026, 1, 6, 23, 59, tzinfo=_KST))
+    assert _run_tick(strategy, before, candles) is not None
+    assert _run_tick(strategy, after, candles) is None
+    assert _run_tick(strategy, next_session, candles) is not None
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        {"has_45deg": True},
+        {"intraday_type": IntradaySignalType.TYPE_4, "ma5": 90.0, "ma20": 101.0},
+        {
+            "intraday_type": IntradaySignalType.TYPE_2,
+            "daily_cci": [150.0, 110.0],
+            "daily_signal_vals": [140.0, 120.0],
+        },
+    ],
+)
+def test_immediate_exit_conditions_sell_whole_position(condition: dict):
+    args = {
+        "tick": _make_tick(price=102.0),
+        "candles": _make_candles(),
+        "ma5": 100.0,
+        "ma20": 95.0,
+        "volume_ma20": 1000.0,
+        "current_volume": 1000,
+        "intraday_type": IntradaySignalType.TYPE_1,
+        "has_45deg": False,
+        "daily_cci": [0.0],
+        "daily_signal_vals": [0.0],
+    }
+    strategy = CciBbcStrategy(symbol="TEST")
+    assert strategy._check_immediate_sell(**args) is None
+    assert strategy._check_immediate_sell(**(args | condition)).sell_ratio == 1.0
+
+
+@pytest.mark.parametrize(("monthly_cci", "sells"), [(-100.0, True), (100.0, False)])
+def test_head_shoulders_sells_whole_position(monkeypatch: pytest.MonkeyPatch, monthly_cci: float, sells: bool):
+    """월봉·주봉이 모두 강세가 아니면 헤드앤숄더 하락전환 시 전량 매도한다."""
+    pattern = SimpleNamespace(pattern_type="하락전환", volume_confirms=True, neckline=100.0)
+    monkeypatch.setattr(
+        "core.strategy.indicators.head_shoulders.detect_head_shoulders", lambda _: pattern
+    )
+    strategy = CciBbcStrategy(symbol="TEST", mtf_data=_make_mtf(monthly_cci=monthly_cci))
+    signal = _run_tick(strategy, _make_tick())
+    assert (signal is not None and signal.sell_ratio == 1.0) is sells
+
+
+@pytest.mark.parametrize("missing", ["ma5", "ma20", "volume_ma20"])
+def test_no_trade_when_moving_average_missing(monkeypatch: pytest.MonkeyPatch, missing: str):
+    """일봉이 부족해 이동평균이 없으면 분할 매도도 매수도 하지 않는다."""
+    strategy, candles = _partial_sell_setup(monthly_cci=100.0)
+    _force_buy(monkeypatch, strategy)
+    getattr(strategy._mtf_data.daily, missing).clear()
+    assert _run_tick(strategy, _make_tick(price=102.0, volume=1600), candles) is None
+
+
+def test_every_sell_action_has_ratio():
+    assert set(_SELL_RATIO) == set(SellAction)

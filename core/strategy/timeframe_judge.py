@@ -6,7 +6,7 @@
 T072 구현:
 - MarketDirection: 시장 방향 (BULLISH, BEARISH, NEUTRAL)
 - TimeframeJudge.assess() — 4개 타임프레임별 방향 반환
-- TimeframeJudge.is_trade_allowed() — 월봉 BULLISH 시에만 거래 허용
+- TimeframeJudge.is_trade_allowed() — 월봉 BULLISH 시에만 신규 매수 허용
 """
 
 from __future__ import annotations
@@ -155,9 +155,9 @@ class TimeframeJudge:
             return MarketDirection.BEARISH
 
     def is_trade_allowed(self, direction: dict[str, MarketDirection]) -> bool:
-        """거래 가능 여부 판단.
+        """신규 매수 가능 여부 판단 (매도에는 적용하지 않는다).
 
-        월봉이 BULLISH일 때만 거래 허용.
+        월봉이 BULLISH일 때만 허용.
 
         Args:
             direction: assess() 반환값.
