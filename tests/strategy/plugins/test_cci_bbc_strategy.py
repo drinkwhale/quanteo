@@ -5,12 +5,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 
 from core.marketdata.models import Candle, Tick
-from core.strategy.base import MarketContext
+from core.strategy.base import MarketContext, Signal, SignalSide
 from core.strategy.multi_timeframe import MultiTimeframeData, TimeframeState
 from core.strategy.plugins.bbc_buy import check_principle_2
 from core.strategy.plugins.cci_bbc_strategy import (
@@ -490,3 +492,60 @@ def test_principle_2_fewer_than_20_candles_fallback():
     # 8봉밖에 없어도 조건 충족 시 시그널 반환 (신뢰도 낮음 경고만)
     assert result is not None
     assert result.principle == 2
+
+
+# ============================================================================
+# 매도 수량(보유 비율)·하락장 청산 테스트
+# ============================================================================
+
+
+def _run_tick(strategy: CciBbcStrategy, tick: Tick, candles: list[Candle] | None = None) -> Signal | None:
+    return strategy.on_tick(tick, MarketContext(symbol="TEST", recent_candles=tuple(candles or _make_candles())))
+
+
+@pytest.mark.parametrize("monthly_cci", [100.0, 0.0, -100.0])
+def test_full_exit_sells_whole_position_regardless_of_monthly(monthly_cci: float):
+    """5일선·20일선 모두 이탈 → 월봉 방향과 무관하게 보유 전량 매도."""
+    strategy = CciBbcStrategy(symbol="TEST", mtf_data=_make_mtf(monthly_cci=monthly_cci), qty_per_unit=1)
+    signal = _run_tick(strategy, _make_tick(price=90.0))
+    assert signal is not None
+    assert signal.side == SignalSide.SELL
+    assert signal.sell_ratio == 1.0
+    assert signal.resolve_sell_qty(37) == 37
+
+
+def _partial_sell_setup(monkeypatch: pytest.MonkeyPatch) -> tuple[CciBbcStrategy, list[Candle]]:
+    """월봉 약세 + 일봉 데드크로스·④번 유형(score < 0) + 5~20일선 사이 거래량 음봉."""
+    monkeypatch.setattr(
+        "core.strategy.plugins.cci_bbc_strategy.detect_intraday_signal",
+        lambda **_: SimpleNamespace(signal_type=IntradaySignalType.TYPE_4),
+    )
+    mtf = _make_mtf(monthly_cci=-100.0, weekly_cci=-100.0, daily_ma5=110.0, daily_ma20=95.0)
+    mtf.daily.cci[:] = [70.0, 50.0]
+    mtf.daily.cci_signal[:] = [60.0, 60.0]
+    mtf.sixty_min.cci[:] = [-10.0]
+    candles = _make_candles()
+    candles[-1] = _make_candle(open_p=106.0, high=107.0, low=101.0, close=102.0, volume=1600)
+    return CciBbcStrategy(symbol="TEST", mtf_data=mtf, qty_per_unit=1), candles
+
+
+def test_partial_exit_uses_ratio_once_per_day(monkeypatch: pytest.MonkeyPatch):
+    """분할 매도는 보유 비율로 지정하고, 같은 날 틱마다 반복하지 않는다."""
+    strategy, candles = _partial_sell_setup(monkeypatch)
+    first = _run_tick(strategy, _make_tick(price=102.0, volume=1600), candles)
+    assert first is not None
+    assert first.side == SignalSide.SELL
+    assert first.sell_ratio == 0.5
+    assert _run_tick(strategy, _make_tick(price=102.0, volume=1600, minute=1), candles) is None
+
+    next_day = replace(_make_tick(price=102.0, volume=1600), timestamp=datetime(2026, 1, 5, 10, 0, tzinfo=_KST))
+    assert _run_tick(strategy, next_day, candles) is not None
+
+
+def test_full_exit_not_blocked_by_same_day_partial(monkeypatch: pytest.MonkeyPatch):
+    """분할 매도한 날에도 이평선을 모두 이탈하면 전량 매도한다."""
+    strategy, candles = _partial_sell_setup(monkeypatch)
+    assert _run_tick(strategy, _make_tick(price=102.0, volume=1600), candles) is not None
+    signal = _run_tick(strategy, _make_tick(price=90.0, minute=5), candles)
+    assert signal is not None
+    assert signal.sell_ratio == 1.0

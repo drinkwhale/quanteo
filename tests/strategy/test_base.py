@@ -142,3 +142,12 @@ class TestStrategyProtocol:
         s = NoSignalStrategy()
         result = s.on_tick(_tick(75000.0), MarketContext(symbol="005930"))
         assert result is None
+
+
+@pytest.mark.parametrize(
+    ("side", "ratio"),
+    [(SignalSide.BUY, 0.5), (SignalSide.SELL, 0.0), (SignalSide.SELL, 1.1), (SignalSide.SELL, -0.5)],
+)
+def test_signal_invalid_sell_ratio_rejected(side: SignalSide, ratio: float):
+    with pytest.raises(ValueError, match="sell_ratio"):
+        Signal(strategy="test", symbol="005930", side=side, qty=1, sell_ratio=ratio)
