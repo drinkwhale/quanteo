@@ -35,8 +35,8 @@ def _universe_df() -> pd.DataFrame:
 
 
 def _statement(has_data: bool = True) -> FinancialStatement:
-    years = [YearlyFinancials(year=2025, revenue=100.0)] if has_data else []
-    return FinancialStatement(corp_code="005930", years=years)
+    year = YearlyFinancials(year=2025, revenue=100.0 if has_data else None)
+    return FinancialStatement(corp_code="005930", years=[year])
 
 
 def _make_job(**overrides) -> tuple[DailyJob, dict]:
@@ -331,7 +331,10 @@ class TestDailyJobRun:
         mocks["pykrx"].fetch_universe = AsyncMock(return_value=universe)
 
         async def financials(ticker):
-            return _statement(has_data=tickers.index(ticker) >= missing)
+            index = tickers.index(ticker)
+            if index == 0:  # 응답 자체가 없는 경우. 나머지 결측은 항목이 모두 빈 경우다.
+                return FinancialStatement(corp_code=ticker, years=[])
+            return _statement(has_data=index >= missing)
 
         mocks["dart"].fetch_financials = financials
         await job.run("20260721")

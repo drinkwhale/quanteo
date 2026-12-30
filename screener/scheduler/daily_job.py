@@ -190,7 +190,7 @@ class DailyJob:
             statements[ticker] = await self._dart.fetch_financials(ticker)
         # 대량으로 비면 대체 점수가 대부분이라 순위가 의미 없으므로 전체를 멈춘다 (run()이 재시도 후 알림).
         # 일부 결측은 scorer가 중앙값으로 채워 계속 진행한다.
-        missing = sum(not s.years for s in statements.values())
+        missing = sum(not s.has_data for s in statements.values())
         if missing > len(statements) * _MAX_MISSING_FINANCIALS:
             raise RuntimeError(
                 f"DART 재무 데이터 누락 {missing}/{len(statements)}종목 — 추천·워치리스트 등록 중단"
