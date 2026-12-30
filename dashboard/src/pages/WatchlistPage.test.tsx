@@ -44,6 +44,10 @@ describe("WatchlistPage", () => {
     await waitFor(() =>
       expect(screen.getByText("삼성전자")).toBeInTheDocument(),
     );
+    expect(screen.getByRole("link", { name: "삼성전자" })).toHaveAttribute(
+      "href",
+      "#chart/005930",
+    );
     expect(screen.getByText("005930")).toBeInTheDocument();
     expect(screen.getByText("screener")).toBeInTheDocument();
     expect(screen.getByText("growth 4 · valuation 2")).toBeInTheDocument();
