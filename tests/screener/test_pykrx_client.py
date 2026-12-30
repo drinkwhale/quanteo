@@ -147,13 +147,20 @@ async def test_fetch_universe_cache_hit_skips_pykrx_call(tmp_path: Path) -> None
     client = PykrxClient(cache_dir=tmp_path)
     cache_path = tmp_path / "20260721_ohlcv.parquet"
     tmp_path.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame({"ticker": ["005930"], "close": [10000]}).to_parquet(cache_path)
+    pd.DataFrame(
+        {
+            "ticker": ["005930", "247540"],
+            "market": ["KOSPI", "KOSDAQ"],
+            "market_cap": [1.0, 1.0],
+            "per": [10.0, 10.0],
+        }
+    ).to_parquet(cache_path)
 
     with patch("pykrx.stock.get_market_ohlcv") as mock_ohlcv:
         df = await client.fetch_universe("20260721")
 
     mock_ohlcv.assert_not_called()
-    assert df["ticker"].tolist() == ["005930"]
+    assert df["ticker"].tolist() == ["005930", "247540"]
 
 
 @pytest.mark.asyncio
@@ -314,6 +321,10 @@ async def test_partial_universe_is_not_cached(tmp_path: Path) -> None:
         assert universe_gaps(await client.fetch_universe("20260721")) == ["KOSDAQ"]
         assert list(tmp_path.iterdir()) == []
 
+        # 이전 버전이 저장한 불완전한 캐시가 있어도 다시 조회한다
+        pd.DataFrame({"ticker": ["005930"], "market": ["KOSPI"]}).to_parquet(
+            tmp_path / "20260721_ohlcv.parquet"
+        )
         kosdaq_down = False
         assert universe_gaps(await client.fetch_universe("20260721")) == []
         assert [f.name for f in tmp_path.iterdir()] == ["20260721_ohlcv.parquet"]

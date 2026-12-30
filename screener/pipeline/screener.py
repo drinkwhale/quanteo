@@ -15,6 +15,8 @@ from typing import TYPE_CHECKING
 import pandas as pd
 import yaml
 
+from screener.data.collectors.pykrx_client import universe_gaps
+
 if TYPE_CHECKING:
     from screener.data.collectors.pykrx_client import PykrxClient
 
@@ -134,7 +136,8 @@ async def average_over_trading_days(
         if cursor.weekday() < 5:  # Mon-Fri만
             day_str = cursor.strftime("%Y%m%d")
             snapshot = await client.fetch_universe(day_str)
-            if not snapshot.empty and column in snapshot.columns:
+            # 한 시장이 빠진 날을 섞으면 종목마다 평균 기간이 달라지므로 그날은 제외한다.
+            if not snapshot.empty and not universe_gaps(snapshot):
                 frames.append(snapshot[["ticker", column]])
         cursor -= timedelta(days=1)
         checked += 1

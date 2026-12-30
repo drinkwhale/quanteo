@@ -90,7 +90,7 @@ class PykrxClient:
         """
         cache_path = self._cache_dir / f"{date}_ohlcv.parquet"
         cached = read_cache(cache_path)
-        if cached is not None:
+        if cached is not None and not universe_gaps(cached):
             return cached
 
         loop = asyncio.get_running_loop()

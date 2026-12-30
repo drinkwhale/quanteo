@@ -98,7 +98,15 @@ class TestVolumeSurgeRatio:
     @pytest.mark.asyncio
     async def test_ratio_computed_against_average(self) -> None:
         client = AsyncMock()
-        client.fetch_universe.return_value = pd.DataFrame({"ticker": ["A"], "volume": [2000.0]})
+        client.fetch_universe.return_value = pd.DataFrame(
+            {
+                "ticker": ["A", "B"],
+                "market": ["KOSPI", "KOSDAQ"],
+                "market_cap": [1.0, 1.0],
+                "per": [10.0, 10.0],
+                "volume": [2000.0, 2000.0],
+            }
+        )
         universe = pd.DataFrame({"ticker": ["A"], "volume": [4000.0]})
 
         result = await volume_surge_ratio(client, universe, "20260721", days=1)
