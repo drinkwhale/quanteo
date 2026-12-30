@@ -46,6 +46,16 @@ HTTPS와 비밀번호 뒤에서 제공한다. Control API 자체에는 인증이
    마지막 결과가 `200`이면 비밀번호 없이 열린 상태이므로 즉시 `docker compose stop quanteo-web`으로
    내린다.
 
+## Stock Miner 켜기
+
+1. `quanteo.yaml`에서 `screener.enabled: true`로 바꾼다.
+2. 서버를 재부팅해도 다시 켜지도록 `.env`에 `SCREENER_RESTART=unless-stopped`를 추가한다.
+   Stock Miner를 끌 때는 이 줄도 지운다. 남겨 두면 종료와 재시작을 반복한다.
+3. `docker compose up -d --force-recreate quanteo-screener`를 실행한다.
+
+DART 재무제표는 `screener-cache` 볼륨에 분기별로 보관한다. 분기가 바뀐 뒤 첫 실행에서는 전 종목을
+다시 받으므로 해외 서버에서는 몇 시간 걸릴 수 있다. `docker compose down -v`는 이 볼륨도 지운다.
+
 ## 운영
 
 ```bash
