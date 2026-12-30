@@ -18,6 +18,8 @@ from typing import Any
 import pandas as pd
 import requests
 
+from screener.data.collectors.parquet_cache import read_cache, write_cache
+
 logger = logging.getLogger(__name__)
 
 _DEFAULT_CACHE_DIR = Path("screener/data/cache")
@@ -53,16 +55,16 @@ class KrxOpenApiClient:
             market_cap, shares_outstanding.
         """
         cache_path = self._cache_dir / f"{date}_krx_universe.parquet"
-        if cache_path.exists():
+        cached = read_cache(cache_path)
+        if cached is not None:
             logger.info("KRX universe cache hit: %s", cache_path)
-            return pd.read_parquet(cache_path)
+            return cached
 
         loop = asyncio.get_running_loop()
         df = await loop.run_in_executor(None, self._fetch_universe_sync, date)
 
         if not df.empty:
-            self._cache_dir.mkdir(parents=True, exist_ok=True)
-            df.to_parquet(cache_path)
+            write_cache(df, cache_path)
             logger.info("KRX universe cached: %s", cache_path)
         return df
 

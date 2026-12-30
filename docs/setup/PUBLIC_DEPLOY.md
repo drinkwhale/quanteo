@@ -46,6 +46,26 @@ HTTPS와 비밀번호 뒤에서 제공한다. Control API 자체에는 인증이
    마지막 결과가 `200`이면 비밀번호 없이 열린 상태이므로 즉시 `docker compose stop quanteo-web`으로
    내린다.
 
+## Stock Miner 켜고 끄기
+
+켜기:
+
+1. `quanteo.yaml`의 `screener`에서 `krx.id`·`krx.pw`(KRX 회원 로그인)와 `dart.api_key`를 채우고
+   `enabled: true`로 바꾼다. KRX 로그인이 없으면 종목 조회에 실패한다.
+2. 서버를 재부팅해도 다시 켜지도록 `.env`에 `SCREENER_RESTART=unless-stopped`를 추가한다.
+3. `docker compose up -d --force-recreate quanteo-screener`를 실행한다.
+
+끄기: `enabled: false`로 바꾸고 `.env`에서 `SCREENER_RESTART` 줄을 지운 뒤 3번 명령을 실행한다.
+이 줄을 남겨 두면 컨테이너가 종료와 재시작을 반복한다.
+
+`screener-cache` 볼륨에는 DART 재무제표(분기별)와 KRX 시세(일별)가 쌓이며, 오래된 파일은 자동으로
+지우지 않는다. `docker compose down -v`는 이 볼륨과 Caddy 인증서를 함께 지운다.
+
+다음 실행에서는 재무제표를 다시 받느라 해외 서버에서 몇 시간 걸릴 수 있다.
+
+- 분기가 바뀐 뒤 첫 실행: 필터를 통과한 전 종목
+- 일부 연도가 없는 종목: 7일마다. 1~3월에는 전년도 사업보고서가 나오기 전이라 대부분이 해당한다.
+
 ## 운영
 
 ```bash
