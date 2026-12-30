@@ -442,7 +442,7 @@
   - `BbcBuySignal` 데이터클래스: `principle: Literal[1, 2, 3]`, `entry_time: EntryTime`, `volume_ok: bool`, `reason: str`
   - **`peak_volume` 정의:** 직전 상승 국면(최근 20봉 내 최고 거래량). `if len(candles) < 20: logger.warning(...); peak_volume = max(c.volume for c in candles)`
   - **매수 제1원칙** (5일선 위): `price > ma5`. 타이밍: 오전(`current_time < time(10, 0, 0)` 정각 기준, 시가 이하 하락 후 거래량 증가하며 재돌파) / 오후(`current_time >= time(14, 0, 0)`, 거래량 증가하며 재상승). 제외: 10시 이후 하락 전환 시.
-  - **매수 제2원칙** (눌림목): `ma5 < price < ma20`. 조건 동시 충족: 조정 구간 거래량 `< peak_volume * 0.4`, 하락폭 50% 이내, 재상승일 거래량 급증(`> volume_ma20 * 1.5`)+양봉. 금지: 거래량 증가 음봉.
+  - **매수 제2원칙** (눌림목): `ma20 <= price <= ma5`. 조건 동시 충족: 조정 구간 거래량 `< peak_volume * 0.4`, 하락폭 50% 이내, 재상승일 거래량 급증(`> volume_ma20 * 1.5`)+양봉. 금지: 거래량 증가 음봉.
   - **매수 제3원칙** (급락 저점): `price < ma20`. 조건: 거래량 최저 후 급증(`volume > volume_ma20 * 2.0`), 양봉 또는 십자형. 금지: 거래량 증가 하락.
   - `tests/strategy/test_bbc_buy.py`: 3원칙 각 조건 경계 케이스, 금지 조건 차단 검증, `peak_volume` 20봉 미만 fallback
 

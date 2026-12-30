@@ -278,7 +278,7 @@ Signal = CCI의 20기간 이동평균
   IF 일봉_CCI > 일봉_CCI_signal:
       IF price > ma5:
           → 매수 제1원칙 후보 (장중 시그널 ①/③번 확인)
-      ELIF ma5 < price < ma20:
+      ELIF ma20 <= price <= ma5:
           → 매수 제2원칙 후보 (눌림목, 거래량 조건 확인)
   ELIF price < ma20 AND 일봉_CCI < -100:
       → 매수 제3원칙 후보 (급락 저점, 거래량 급감→급증 확인)
@@ -304,7 +304,7 @@ Signal = CCI의 20기간 이동평균
 분할 매도(30~50%) 조건:
   - price > ma5 AND volume > volume_ma20 * 2.0 AND candle == "음봉"
   - price > ma5 AND volume > volume_ma20 * 2.0 AND candle == "십자형" → 30%
-  - ma5 < price < ma20 AND volume > volume_ma20 * 1.5 AND candle == "음봉" → 50%
+  - ma20 < price <= ma5 AND volume > volume_ma20 * 1.5 AND candle == "음봉" → 50%
 
 보유 유지 조건:
   - 거래량 없이 하락 (주도세력 매도 아님)
