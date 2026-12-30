@@ -7,6 +7,7 @@ import pytest
 from core.events.types import Event, EventType
 from core.notifier.base import NotifyLevel
 from core.notifier.templates import event_to_notify
+from core.strategy.base import Signal, SignalSide
 
 
 def _event(event_type: EventType, payload: object = None) -> Event:
@@ -34,6 +35,19 @@ def test_signal_returns_info():
     assert result.level == NotifyLevel.INFO
     assert "005930" in result.title
     assert "BUY" in result.title
+
+
+def test_ratio_sell_signal_shows_ratio_instead_of_qty():
+    """비율 매도의 qty는 쓰이지 않으므로 알림에 수량으로 표시하지 않는다."""
+    signal = Signal(strategy="t", symbol="005930", side=SignalSide.SELL, qty=1, sell_ratio=0.5)
+    body = event_to_notify(_event(EventType.SIGNAL, signal)).body
+    assert "보유 수량의 50%" in body
+    assert "qty" not in body
+
+    plain = Signal(strategy="t", symbol="005930", side=SignalSide.SELL, qty=7)
+    body = event_to_notify(_event(EventType.SIGNAL, plain)).body
+    assert "qty: 7" in body
+    assert "sell_ratio" not in body
 
 
 def test_order_submitted_returns_info():

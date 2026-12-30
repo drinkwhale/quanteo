@@ -314,3 +314,19 @@ def test_cash_insufficient_skip_buy(mock_data_source):
 
     # 현금 부족 → 스킵
     assert result.trades == []
+
+
+@pytest.mark.parametrize(("ratio", "expected"), [(1.0, 10), (0.5, 5)])
+def test_sell_ratio_resolved_from_position(ratio: float, expected: int):
+    """sell_ratio 매도는 보유 수량 기준으로 체결된다."""
+
+    class _RatioSell(_BuyOnFirstStrategy):
+        def on_tick(self, tick: Tick, ctx: MarketContext) -> Signal | None:
+            if (signal := super().on_tick(tick, ctx)) is not None:
+                return signal
+            if self._called == 3:
+                return Signal(strategy="t", symbol=tick.symbol, side=SignalSide.SELL, qty=1, sell_ratio=ratio)
+            return None
+
+    result = BacktestEngine(_RatioSell(), MagicMock()).run("000660", _make_candles([100.0] * 6))
+    assert [t.qty for t in result.trades] == [10, expected]

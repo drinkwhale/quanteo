@@ -195,11 +195,11 @@ class StrategyEngine:
         published = self._bus.publish_nowait(event)
         if published:
             logger.info(
-                "시그널 발행: strategy=%s symbol=%s side=%s qty=%s reason=%s",
+                "시그널 발행: strategy=%s symbol=%s side=%s %s reason=%s",
                 signal.strategy,
                 signal.symbol,
                 signal.side,
-                signal.qty,
+                f"qty={signal.qty}" if signal.sell_ratio is None else f"sell_ratio={signal.sell_ratio}",
                 signal.reason,
             )
         else:

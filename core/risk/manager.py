@@ -87,7 +87,7 @@ class RiskManager:
         2. 일일 주문 횟수 한도
         3. 총 노출 한도 (BUY만)
         4. 종목당 포지션 가치 한도 (BUY만)
-        5. 수량 스케일링 (REDUCE 수준)
+        5. 수량 확정 (BUY: REDUCE 축소, SELL: sell_ratio를 보유 수량으로 환산)
         6. Order 생성
 
         Args:
@@ -123,8 +123,14 @@ class RiskManager:
         if signal.side == SignalSide.BUY and (rejection := self._check_position_value(signal, portfolio)):
             return rejection
 
-        # 5) REDUCE 수준 수량 축소 — BUY 신규 진입에만 적용 (SELL 청산은 전량 유지)
-        qty = self._apply_reduce(signal.qty) if signal.side == SignalSide.BUY else signal.qty
+        # 5) 수량 확정 — REDUCE 축소는 BUY 신규 진입에만 적용하고, SELL은 비율 지정 시 보유 수량으로 환산
+        if signal.side == SignalSide.BUY:
+            qty = self._apply_reduce(signal.qty)
+        else:
+            held = portfolio.positions.get(signal.symbol)
+            qty = signal.resolve_sell_qty(held.qty if held else 0)
+            if qty < 1:
+                return Rejection(signal=signal, reason=f"매도할 보유 수량 없음 ({signal.symbol})")
         if qty < 1:
             return Rejection(signal=signal, reason="REDUCE 적용 후 수량이 0 이하")
 

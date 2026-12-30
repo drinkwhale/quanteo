@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
+
 from core.config.settings import Market
 from core.risk.manager import RiskConfig, RiskManager
 from core.risk.models import (
@@ -278,3 +280,36 @@ class TestKillSwitch:
         rm._daily_reset_date = date(2000, 1, 1)
         rm._refresh_daily_counter()
         assert rm._daily_order_count == 0
+
+
+# ---------------------------------------------------------------------------
+# 비율 매도 (sell_ratio)
+# ---------------------------------------------------------------------------
+
+
+def _ratio_sell(ratio: float) -> Signal:
+    return Signal(strategy="test", symbol="005930", side=SignalSide.SELL, qty=1, price=50000.0, sell_ratio=ratio)
+
+
+class TestSellRatio:
+    @pytest.mark.parametrize(
+        ("held", "ratio", "expected"),
+        [(37, 1.0, 37), (10, 0.5, 5), (10, 0.3, 3), (1, 0.3, 1), (3, 0.4, 1)],
+    )
+    def test_ratio_resolved_from_holdings(self, held: int, ratio: float, expected: int):
+        result = RiskManager().evaluate(_ratio_sell(ratio), _portfolio_with("005930", held, 50000.0))
+        assert isinstance(result, Order)
+        assert result.qty == expected
+
+    def test_ratio_sell_without_holdings_rejected(self):
+        rm = RiskManager()
+        result = rm.evaluate(_ratio_sell(1.0), _empty_portfolio())
+        assert isinstance(result, Rejection)
+        assert rm.daily_order_count == 0
+
+    def test_ratio_sell_not_scaled_by_reduce(self):
+        rm = RiskManager()
+        asyncio.run(rm.graduated_halt(HaltLevel.REDUCE))
+        result = rm.evaluate(_ratio_sell(1.0), _portfolio_with("005930", 10, 50000.0))
+        assert isinstance(result, Order)
+        assert result.qty == 10

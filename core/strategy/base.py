@@ -31,7 +31,8 @@ class Signal:
     """전략이 생성하는 매매 시그널.
 
     전략은 이 객체를 반환하며, Risk Manager가 이를 받아 실제 주문으로 변환한다.
-    수량(qty)은 희망 수량이며, Risk Manager가 변동성 스케일링 후 조정할 수 있다.
+    수량(qty)은 희망 수량이며, Risk Manager가 최종 수량을 정한다 (BUY는 REDUCE 수준에서 축소,
+    SELL은 sell_ratio가 있으면 보유 수량으로 환산).
 
     Args:
         strategy: 시그널을 생성한 전략 이름.
@@ -41,6 +42,9 @@ class Signal:
         price: 희망 가격 (None이면 시장가). 지정 시 반드시 양수.
         reason: 시그널 생성 근거 (디버깅·알림용).
         timestamp: 시그널 생성 시각 (UTC).
+        sell_ratio: 보유 수량 대비 매도 비율 (0 초과 1 이하, SELL 전용).
+            지정하면 qty 대신 이 비율을 쓴다. 전략은 보유 수량을 모르므로
+            Risk Manager(라이브)·BacktestEngine이 실제 수량으로 환산한다.
     """
 
     strategy: str
@@ -50,12 +54,30 @@ class Signal:
     price: float | None = None
     reason: str = ""
     timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
+    sell_ratio: float | None = None
 
     def __post_init__(self) -> None:
         if self.qty < 1:
             raise ValueError(f"qty는 1 이상이어야 합니다, 입력값: {self.qty}")
         if self.price is not None and self.price <= 0:
             raise ValueError(f"price는 0보다 커야 합니다, 입력값: {self.price}")
+        if self.sell_ratio is not None:
+            if self.side != SignalSide.SELL:
+                raise ValueError("sell_ratio는 SELL 시그널에만 지정할 수 있습니다")
+            if not 0 < self.sell_ratio <= 1:
+                raise ValueError(f"sell_ratio는 0 초과 1 이하여야 합니다, 입력값: {self.sell_ratio}")
+
+    def resolve_sell_qty(self, held_qty: int) -> int:
+        """보유 수량을 기준으로 실제 매도 수량을 계산한다.
+
+        sell_ratio가 없으면 qty를 그대로 반환한다. 있으면 보유분에 비율을 적용하며,
+        보유분이 있는 한 최소 1주, 보유가 없으면 0을 반환한다.
+        """
+        if self.sell_ratio is None:
+            return self.qty
+        if held_qty <= 0:
+            return 0
+        return min(held_qty, max(1, round(held_qty * self.sell_ratio)))
 
 
 # ---------------------------------------------------------------------------

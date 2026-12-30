@@ -11,7 +11,8 @@
   -2: 일봉 CCI 데드크로스
   -1: 45도 각도 하락 패턴
   -2: ④번 유형 발생
-  → 7점 이상 적극매수 / 4~6 소극매수 / 0~3 관망 / 음수 매도검토
+  → 7점 이상 적극매수 / 4~6 소극매수 / 0~3 관망 / 음수 신규 매수 금지
+  매도는 점수와 무관하게 매도 원칙(스펙 8.2절)으로 판단한다.
 
 4단계 매수 의사결정 트리:
   1단계(월봉 CCI) → 2단계(주봉 CCI) → 3단계(일봉+BBC) → 4단계(60분봉+장중유형+거래량)
@@ -26,10 +27,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import time, timedelta, timezone
+from datetime import date, time, timedelta, timezone
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 _KST = timezone(timedelta(hours=9))  # 한국 표준시
+_US_EASTERN = ZoneInfo("America/New_York")
 
 from core.marketdata.models import Candle, Tick
 from core.strategy.base import MarketContext, Signal, SignalSide
@@ -56,6 +59,15 @@ from core.strategy.plugins.intraday_signal import (
 from core.strategy.timeframe_judge import MarketDirection, TimeframeJudge
 
 logger = logging.getLogger(__name__)
+
+
+# 매도 행동별 보유 수량 대비 비율
+_SELL_RATIO: dict[SellAction, float] = {
+    SellAction.FULL_EXIT: 1.0,
+    SellAction.PARTIAL_30PCT: 0.3,
+    SellAction.PARTIAL_40PCT: 0.4,
+    SellAction.PARTIAL_50PCT: 0.5,
+}
 
 
 # ============================================================================
@@ -245,6 +257,7 @@ class CciBbcStrategy:
         self._judge = TimeframeJudge()
         self._candle_history: list[Candle] = []
         self._available_capital: float = 0.0
+        self._last_partial_sell_date: date | None = None
 
     # -----------------------------------------------------------------------
     # Strategy Protocol 구현
@@ -253,6 +266,7 @@ class CciBbcStrategy:
     def warmup(self, history: list[Candle]) -> None:
         """과거 캔들로 내부 상태를 초기화한다."""
         self._candle_history = [c for c in history if c.symbol == self._symbol]
+        self._last_partial_sell_date = None
         logger.debug(
             "warmup: strategy=%s candles=%d",
             self.name,
@@ -262,7 +276,9 @@ class CciBbcStrategy:
     def on_tick(self, tick: Tick, ctx: MarketContext) -> Signal | None:
         """틱 수신 시 매매 조건을 평가하여 시그널을 생성한다.
 
-        1단계(월봉) → 2단계(주봉) → 3단계(일봉+BBC) → 4단계(60분봉+장중) 순서.
+        매도 조건(헤드앤숄더 → 즉시 전량 매도 → BBC 매도 원칙)을 먼저 확인한다. 헤드앤숄더는
+        월봉·주봉이 모두 강세면 무시하고, 나머지는 월봉 방향과 무관하다. 이후 신규 매수를
+        1단계(월봉) → 2단계(주봉) → 3단계(일봉+BBC) → 4단계(60분봉+장중) 순서로 확인한다.
 
         Args:
             tick: 수신된 틱.
@@ -294,13 +310,8 @@ class CciBbcStrategy:
                         "헤드앤숄더 하락전환 감지 — 즉시 전량 매도 override (symbol=%s, neckline=%.0f)",
                         tick.symbol, hs_result.neckline,
                     )
-                    return Signal(
-                        strategy=self.name,
-                        symbol=tick.symbol,
-                        side=SignalSide.SELL,
-                        qty=9999,  # Risk Manager가 보유 수량으로 조정
-                        price=tick.price,
-                        reason=f"헤드앤숄더 하락전환 override (넥라인={hs_result.neckline:.0f})",
+                    return self._to_sell_signal(
+                        tick, f"헤드앤숄더 하락전환 override (넥라인={hs_result.neckline:.0f})", 1.0
                     )
                 else:
                     logger.debug(
@@ -314,11 +325,6 @@ class CciBbcStrategy:
             return None
 
         directions = self._judge.assess(self._mtf_data)
-
-        # 1단계: 월봉 BULLISH 여부 (거래 가능 조건)
-        if not self._judge.is_trade_allowed(directions):
-            logger.debug("on_tick: 월봉 BEARISH/NEUTRAL — 거래 금지")
-            return None
 
         # 지표 추출
         daily_state = self._mtf_data.daily
@@ -378,21 +384,41 @@ class CciBbcStrategy:
         if sell_signal:
             return sell_signal
 
-        # 매도 검토 (score < 0 또는 BBC 매도 원칙)
-        if score_obj.score < 0:
-            bbc_sell = evaluate_sell(
-                current_price=tick.price,
-                ma5=ma5_val,
-                ma20=ma20_val,
-                candles=candles,
-                current_volume=current_volume,
-                volume_ma20=volume_ma20,
-            )
-            if bbc_sell:
-                qty = self._qty_from_action(bbc_sell.action)
-                return self._to_sell_signal(tick, bbc_sell.reason, qty)
+        # 일봉이 20개 미만이면 지표가 0이라 "20일선 위", "거래량 급증"으로 잘못 판정된다.
+        if not (ma5_val > 0 and ma20_val > 0 and volume_ma20 > 0):
+            logger.warning("on_tick: 이동평균 데이터 부족 — 매매 판단 보류 (symbol=%s)", tick.symbol)
+            return None
 
-        # 4단계: 매수 조건 평가
+        # BBC 매도 원칙 확인 (스펙 8.2절 — 신뢰도 점수와 무관).
+        # 2원칙 구간은 정배열·거래량 가점을 받으므로 점수로 거르면 분할 매도가 나오지 않는다.
+        bbc_sell = evaluate_sell(
+            current_price=tick.price,
+            ma5=ma5_val,
+            ma20=ma20_val,
+            candles=candles,
+            current_volume=current_volume,
+            volume_ma20=volume_ma20,
+        )
+        if bbc_sell:
+            ratio = _SELL_RATIO[bbc_sell.action]
+            if ratio < 1.0:
+                # 분할 매도는 하루 1회 — 틱마다 반복되면 남은 물량이 연쇄 매도된다.
+                # 시그널 기준이라 주문 실패나 재시작을 알지 못한다 (specs/tasks.md 주문 연결 선행 과제).
+                # 미국 장은 KST 자정을 넘기므로 현지 날짜로 센다.
+                exchange_tz = _US_EASTERN if tick.market == "overseas" else _KST
+                trade_date = tick.timestamp.astimezone(exchange_tz).date()
+                if self._last_partial_sell_date == trade_date:
+                    return None  # 매도 조건이 유지되는 동안 재매수도 하지 않는다
+                self._last_partial_sell_date = trade_date
+            return self._to_sell_signal(tick, bbc_sell.reason, ratio)
+
+        # 1단계: 월봉 BULLISH 여부 — 신규 매수에만 적용한다.
+        # 하락장에서도 청산은 가능해야 하므로 매도 평가 뒤에 확인한다.
+        if not self._judge.is_trade_allowed(directions):
+            logger.debug("on_tick: 월봉 BEARISH/NEUTRAL — 신규 매수 금지")
+            return None
+
+        # 신뢰도 점수가 음수면 신규 매수 금지
         if score_obj.score < 0:
             return None
 
@@ -402,7 +428,7 @@ class CciBbcStrategy:
 
         # 2단계: 주봉 확인
         if directions.get("weekly") != MarketDirection.BULLISH:
-            logger.debug("on_tick: 주봉 비강세 — 소극 매수만 허용")
+            logger.debug("on_tick: 주봉 비강세 (비중 축소는 미구현)")
 
         # 3단계: 일봉 CCI + BBC 매수 원칙 (실제 시각 전달)
         bbc_buy = self._check_bbc_buy(tick, candles, ma5_val, ma20_val, volume_ma20, current_volume, current_time)
@@ -456,13 +482,13 @@ class CciBbcStrategy:
         price = tick.price
 
         if has_45deg:
-            return self._to_sell_signal(tick, "즉시전량매도: 45도 완만 지속 하락 패턴", self._qty_per_unit)
+            return self._to_sell_signal(tick, "즉시전량매도: 45도 완만 지속 하락 패턴", 1.0)
 
         if price < ma5 and price < ma20:
-            return self._to_sell_signal(tick, f"즉시전량매도: price({price}) < ma5({ma5:.0f}) AND ma20({ma20:.0f})", self._qty_per_unit)
+            return self._to_sell_signal(tick, f"즉시전량매도: price({price}) < ma5({ma5:.0f}) AND ma20({ma20:.0f})", 1.0)
 
         if intraday_type == IntradaySignalType.TYPE_4 and price < ma20 * 1.02:
-            return self._to_sell_signal(tick, "즉시전량매도: 20일선 근처 ④번 유형", self._qty_per_unit)
+            return self._to_sell_signal(tick, "즉시전량매도: 20일선 근처 ④번 유형", 1.0)
 
         if (
             len(daily_cci) >= 2
@@ -471,7 +497,7 @@ class CciBbcStrategy:
             and daily_cci[-1] >= 100
             and intraday_type == IntradaySignalType.TYPE_2
         ):
-            return self._to_sell_signal(tick, "즉시전량매도: 일봉 CCI +100 이상 데드크로스 + ②번 유형", self._qty_per_unit)
+            return self._to_sell_signal(tick, "즉시전량매도: 일봉 CCI +100 이상 데드크로스 + ②번 유형", 1.0)
 
         return None
 
@@ -497,10 +523,6 @@ class CciBbcStrategy:
             current_open=candles[0].open if candles else tick.price,
         )
 
-    def _qty_from_action(self, action: SellAction) -> int:
-        """SellAction → 수량 변환 (비율은 Risk Manager가 처리)."""
-        return self._qty_per_unit
-
     def _to_buy_signal(
         self,
         tick: Tick,
@@ -520,14 +542,15 @@ class CciBbcStrategy:
             reason=reason,
         )
 
-    def _to_sell_signal(self, tick: Tick, reason: str, qty: int) -> Signal:
-        """매도 시그널 생성."""
-        logger.info("SELL 시그널: %s %s qty=%d (%s)", self.name, tick.symbol, qty, reason)
+    def _to_sell_signal(self, tick: Tick, reason: str, sell_ratio: float) -> Signal:
+        """보유 수량 대비 비율로 매도 시그널 생성."""
+        logger.info("SELL 시그널: %s %s ratio=%.0f%% (%s)", self.name, tick.symbol, sell_ratio * 100, reason)
         return Signal(
             strategy=self.name,
             symbol=tick.symbol,
             side=SignalSide.SELL,
-            qty=qty,
+            qty=self._qty_per_unit,
+            sell_ratio=sell_ratio,
             price=tick.price,
             reason=reason,
         )

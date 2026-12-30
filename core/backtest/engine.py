@@ -278,7 +278,7 @@ class BacktestEngine:
 
         else:  # SELL
             exec_price = raw_price * (1 - self._slippage_rate)
-            qty = min(signal.qty, position.qty)
+            qty = min(signal.resolve_sell_qty(position.qty), position.qty)
             if qty < 1:
                 logger.debug("보유 없음 — 매도 스킵 (symbol=%s)", signal.symbol)
                 return cash, position
