@@ -5,6 +5,8 @@ RiskManager·OrderExecutor·StateStore는 실제 구현을 쓰고 브로커만 �
 
 from __future__ import annotations
 
+import asyncio
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from types import SimpleNamespace
@@ -242,7 +244,7 @@ async def test_definite_rejection_allows_retry_same_day(store):
     assert len(broker.orders) == 2
 
 
-@pytest.mark.parametrize("error", [httpx.ReadTimeout(""), _http_error(503), RuntimeError("orderId 없음")])
+@pytest.mark.parametrize("error", [httpx.ReadTimeout(""), _http_error(408), _http_error(503), RuntimeError("orderId 없음")])
 async def test_unknown_result_is_not_retried_and_alerts(store, error):
     """접수됐을 수도 있는 분할 매도를 다시 내면 두 번 팔린다."""
     broker = FakeBroker(PARTIAL_40)
@@ -253,6 +255,52 @@ async def test_unknown_result_is_not_retried_and_alerts(store, error):
     await monitor.check_once(NOW)
     assert len(broker.orders) == 1
     assert _types(events) == [EventType.SIGNAL, EventType.ERROR]
+
+
+async def test_full_exit_with_unknown_result_is_not_resent_by_default(store):
+    """전량 매도는 거래일 기록이 없어 기본 재시도 간격만이 재전송을 막는다."""
+    broker = FakeBroker(FULL_EXIT)
+    broker.submit_error = httpx.ReadTimeout("")
+    bus = EventBus()
+    executor = OrderExecutor(rest_client=broker, store=store, bus=bus)
+    monitor = HoldingSellMonitor(broker, RiskManager(), executor, store, bus, symbols="all")
+    await monitor.check_once(NOW)
+    await monitor.check_once(NOW)
+    assert len(broker.orders) == 1
+
+
+@pytest.mark.parametrize(
+    "now,orders",
+    [
+        (datetime(2026, 12, 31, 7, 0, tzinfo=KST), 0),  # 전 영업일 세션 마감 후
+        (datetime(2026, 12, 31, 23, 45, tzinfo=KST), 1),  # KST 자정 전의 당일 세션
+    ],
+)
+async def test_us_orders_only_in_regular_session(store, now, orders):
+    broker = FakeBroker(market=Market.OVERSEAS)
+    us_date = now - timedelta(hours=14)
+    # Toss 미국 일봉은 뉴욕 자정(14:00 KST)으로 찍힌다.
+    broker.candles = [
+        replace(c, timestamp=c.timestamp + timedelta(hours=14))
+        for c in _candles(FULL_EXIT, today=us_date)
+    ]
+    monitor, _ = _monitor(broker, store)
+    await monitor.check_once(now)
+    assert len(broker.orders) == orders
+
+
+async def test_run_checks_holdings(store):
+    monitor, _ = _monitor(FakeBroker(), store)
+    calls = []
+
+    async def check_once():
+        calls.append(1)
+        raise asyncio.CancelledError
+
+    monitor.check_once = check_once  # type: ignore[method-assign]
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(monitor.run(), timeout=1)
+    assert calls == [1]
 
 
 async def test_daily_limit_and_kill_switch_do_not_block_exit(store):

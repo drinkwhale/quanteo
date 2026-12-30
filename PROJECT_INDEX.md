@@ -198,15 +198,14 @@ quanteo/
 ```bash
 # Python 코어
 uv sync
-uv run python -m core.app                              # vps(모의투자), Control API만
+uv run python -m core.app                              # Control API와 조회만 (자동 주문 없음)
 uv run python -m core.app --with-trading --i-understand-real-money  # 보유 종목 자동 매도(실주문) 포함
 uv run python -m core.app --with-info                  # 정보 수집·알람 서브시스템 포함
-uv run python -m core.app --env prod --i-understand-real-money  # 실전 (이중 확인 필수)
 uv run pytest                                          # 테스트 (393 cases)
 uv run ruff check . && ruff format .                   # 린트·포맷
 
 # Docker
-docker compose up                                      # vps 환경 컨테이너 실행
+docker compose up                                      # 컨테이너 실행 (자동 주문 없음)
 docker compose up --build                              # 이미지 재빌드 후 실행
 
 # TypeScript 대시보드 (별도 터미널)
@@ -265,7 +264,7 @@ npm run build  # 프로덕션 빌드
 ## 🔒 보안 원칙
 
 - `quanteo.yaml` (`~/quanteo/config/quanteo.yaml`) 및 `~/toss/cache/token.json` — 저장소 밖, 절대 커밋 금지.
-- 기본 환경 `vps` (모의투자). `prod` 실전은 `--i-understand-real-money` 이중 확인 필수.
+- 모의투자가 없어 모든 주문은 실주문. 자동 매도는 `--with-trading --i-understand-real-money` 이중 확인 필수.
 - 모든 주문 경로는 RiskManager 통과 필수.
 - Rate Limit: `MARKET_DATA`(시세·잔고)·`ORDER`(주문) 그룹별 별도 스로틀러 버킷 (`core/adapters/throttler.py`).
 - 재시작 복구: `StateStore.get_open_positions()` / `get_pending_orders()` 로 직전 상태 로드.

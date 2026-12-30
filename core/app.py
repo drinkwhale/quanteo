@@ -75,7 +75,7 @@ def _check_trading_gate(with_trading: bool, confirmed: bool) -> None:
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
             "Toss증권은 항상 실제 자금을 사용합니다.\n"
             "트레이딩을 시작하려면 아래 플래그를 추가하세요:\n\n"
-            "  uv run quanteo --with-trading --i-understand-real-money\n"
+            "  uv run python -m core.app --with-trading --i-understand-real-money\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
         )
 

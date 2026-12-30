@@ -3,7 +3,7 @@
 Toss증권 Open API 기반 주식 자동매매 봇.
 
 국내·해외 주식을 대상으로 시그널 생성 → 리스크 검증 → 주문 실행까지 완전 자동화.  
-기본 환경은 **모의투자(`vps`)**이며, 실전(`prod`)은 명시 플래그로만 활성화된다.
+Toss증권은 모의투자가 없어 **모든 주문이 실제 계좌로 나간다**. 자동 매도는 기본으로 꺼져 있고 명시 플래그로만 켜진다.
 
 ---
 
@@ -32,7 +32,7 @@ Toss증권 Open API 기반 주식 자동매매 봇.
 - **asyncio 단일 이벤트 루프**: 모든 I/O를 `asyncio.gather()`로 동시 실행 (스레드·락 없음).
 - **BrokerAdapter Protocol**: `core/adapters/base.py` 추상화로 브로커 교체 시 상위 모듈 무수정.
 - **REST 폴링**: Toss API WebSocket 미지원 → 2초 간격 `GET /api/v1/prices` 배치 조회.
-- **실전 이중 게이트**: `--env prod`는 `--i-understand-real-money` 플래그 없이 진입 불가.
+- **실전 이중 게이트**: `--with-trading`은 `--i-understand-real-money` 플래그 없이 시작되지 않는다.
 
 ---
 
@@ -182,31 +182,27 @@ cp quanteo.yaml.example ~/quanteo/config/quanteo.yaml
 ### 로컬 실행
 
 ```bash
-# Control API만 구동 (시세·주문 없음, 개발·검수용)
-uv run python -m core.app --env vps
+# Control API와 시세·잔고·주문내역 조회만 구동 (자동 주문 없음)
+uv run python -m core.app
 
-# 보유 종목 자동 매도 포함 (Toss는 모의투자가 없어 vps에서도 실주문이 나간다)
-uv run python -m core.app --env vps --with-trading --i-understand-real-money
-
-# 실전 환경 (이중 확인 필수)
-uv run python -m core.app --env prod --with-trading --i-understand-real-money
+# 보유 종목 자동 매도 포함 (모의투자가 없어 실주문이 나간다)
+uv run python -m core.app --with-trading --i-understand-real-money
 ```
 
 **CLI 옵션:**
 
 | 옵션                        | 기본값      | 설명                                       |
 | --------------------------- | ----------- | ------------------------------------------ |
-| `--env`                     | `vps`       | 투자 환경 (`vps` / `prod`)                 |
 | `--market`                  | `domestic`  | 시장 (`domestic` / `overseas`)             |
 | `--host`                    | `127.0.0.1` | Control API 바인드 호스트                  |
 | `--port`                    | `8000`      | Control API 바인드 포트                    |
 | `--with-trading`            | off         | 보유 종목 자동 매도(실주문) 포함 여부      |
-| `--i-understand-real-money` | off         | prod 환경 이중 확인 플래그                 |
+| `--i-understand-real-money` | off         | 실제 자금 사용 확인 (`--with-trading`에 필수) |
 
 ### Docker
 
 ```bash
-# 기동 (vps, Control API만)
+# 기동 (자동 주문 없음)
 docker compose up -d
 
 # 이미지 재빌드
@@ -325,7 +321,7 @@ class MyStrategy:
 ## 보안 주의사항
 
 - `quanteo.yaml`, `~/toss/cache/token.json`(OAuth2 토큰 캐시)은 절대 커밋하지 않는다.
-- 주문 기본값은 항상 `vps`(모의투자). 실전(`prod`)은 명시적 이중 확인 플래그로만 활성화.
+- 모의투자가 없어 모든 주문은 실주문이다. 자동 매도는 명시적 이중 확인 플래그로만 활성화.
 - `MARKET_DATA`(시세·잔고)·`ORDER`(주문) 그룹별 별도 스로틀러 버킷으로 Rate Limit 격리.
 
 ---

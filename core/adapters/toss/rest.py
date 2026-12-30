@@ -1002,6 +1002,9 @@ class TossRestClient:
                     currency=item.get("currency", "KRW"),
                 )
             )
+        if items and not candles:
+            # 빈 목록으로 돌려주면 자동 매도가 "당일 봉 없음"으로 보고 알림 없이 멈춘다.
+            raise RuntimeError(f"get_candles: 모든 봉의 타임스탬프 파싱 실패 (symbol={symbol})")
         # Toss는 최신 순으로 응답한다. 지표 계산은 모두 오래된 순을 전제한다.
         candles.sort(key=lambda c: c.timestamp)
         return candles

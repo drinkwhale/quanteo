@@ -569,6 +569,15 @@ async def test_get_candles_skips_row_with_bad_timestamp():
 
 
 @pytest.mark.asyncio
+async def test_get_candles_raises_when_no_timestamp_is_readable():
+    rows = [{"timestamp": "", "closePrice": "1", "volume": "1"}]
+    client = _make_client({"result": {"candles": rows}})
+
+    with pytest.raises(RuntimeError, match="타임스탬프"):
+        await client.get_candles("005930", "1d", count=1)
+
+
+@pytest.mark.asyncio
 async def test_get_market_calendar_kr_is_open():
     body = {
         "result": {
