@@ -230,6 +230,7 @@ class HoldingSellMonitor:
             sell_ratio=decision.sell_ratio,
             price=price,
             reason=decision.reason,
+            market=item.market.value,
         )
         self._publish(EventType.SIGNAL, signal)
 

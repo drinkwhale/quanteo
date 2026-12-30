@@ -950,6 +950,8 @@ screener.main`). `core/app.py`와는 별도 프로세스로 기동 (info/main.py
 - [ ] `RiskManager.check_exit()`(손절 -5%·익절 +15%) 미연결
 - [ ] 자동 매수 미연결. `MultiTimeframeLoader`는 일봉 500개·1분봉 3,600개를 한 번에 요청하지만
   Toss는 200개까지만 허용해 400 오류가 난다 (페이지 나눠 조회 필요)
+- [ ] 해외 주문의 노출·종목 한도 통화 환산 — 한도는 원화인데 `signal.price`는 달러라 한도가 사실상 적용되지 않는다
+- [ ] 1주 미만 소수점 보유분의 청산 — 비율 매도는 거부되고 `check_exit()`는 `ValueError`가 난다
 
 ---
 

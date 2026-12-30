@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 
 import pytest
 
@@ -314,11 +315,44 @@ class TestSellRatio:
         assert isinstance(result, Order)
         assert result.qty == 10
 
+    @pytest.mark.parametrize(("held", "ratio", "expected"), [(10.5, 1.0, 10), (11.5, 1.0, 11), (1.5, 0.3, 1)])
+    def test_fractional_holdings_floored_to_whole_shares(self, held: float, ratio: float, expected: int):
+        """소수점 수량은 지정가로 주문할 수 없으므로 정수 주수만 매도한다."""
+        result = RiskManager().evaluate(_ratio_sell(ratio), _portfolio_with("005930", held, 50000.0))
+        assert isinstance(result, Order)
+        assert result.qty == expected
+        assert isinstance(result.qty, int)
+
+    def test_below_one_share_rejected_with_reason(self):
+        result = RiskManager().evaluate(_ratio_sell(1.0), _portfolio_with("005930", 0.5, 50000.0))
+        assert isinstance(result, Rejection)
+        assert "1주 미만" in result.reason
+
+
+# ---------------------------------------------------------------------------
+# 주문 시장 구분
+# ---------------------------------------------------------------------------
+
+
+class TestOrderMarket:
+    @pytest.mark.parametrize("side", [SignalSide.BUY, SignalSide.SELL])
+    def test_order_uses_signal_market(self, side: SignalSide):
+        signal = Signal(strategy="test", symbol="AAPL", side=side, qty=1, price=200.0, market="overseas")
+        result = RiskManager().evaluate(signal, _portfolio_with("AAPL", 10, 200.0))
+        assert isinstance(result, Order)
+        assert result.market == Market.OVERSEAS
+
+    def test_exit_order_uses_position_market(self):
+        position = Position(symbol="AAPL", market=Market.OVERSEAS, qty=10, avg_price=200.0)
+        order = RiskManager().check_exit(position, current_price=100.0)
+        assert order is not None
+        assert order.market == Market.OVERSEAS
+
 
 def test_sell_ignores_daily_limit_and_buy_does_not():
     rm = RiskManager(RiskConfig(max_daily_orders=0))
     pos = Position(symbol="005930", market=Market.OVERSEAS, qty=10, avg_price=100.0)
-    result = rm.evaluate(_ratio_sell(1.0), Portfolio(positions={"005930": pos}), sellable_qty=4)
+    result = rm.evaluate(replace(_ratio_sell(1.0), market="overseas"), Portfolio(positions={"005930": pos}), sellable_qty=4)
     assert isinstance(result, Order)
     assert (result.qty, result.market) == (4, Market.OVERSEAS)
     assert isinstance(rm.evaluate(_signal(qty=1, price=1.0), _empty_portfolio()), Rejection)

@@ -101,7 +101,7 @@ class MACrossStrategy:
             return None
 
         curr_fast_above = fast_ma > slow_ma
-        signal = self._detect_crossover(curr_fast_above, fast_ma, slow_ma)
+        signal = self._detect_crossover(tick, curr_fast_above, fast_ma, slow_ma)
         self._prev_fast_above = curr_fast_above
         return signal
 
@@ -119,6 +119,7 @@ class MACrossStrategy:
 
     def _detect_crossover(
         self,
+        tick: Tick,
         curr_fast_above: bool,
         fast_ma: float,
         slow_ma: float,
@@ -139,6 +140,7 @@ class MACrossStrategy:
                 qty=self._qty,
                 price=None,  # 시장가
                 reason=reason,
+                market=tick.market,
             )
 
         if self._prev_fast_above and not curr_fast_above:
@@ -152,6 +154,7 @@ class MACrossStrategy:
                 qty=self._qty,
                 price=None,
                 reason=reason,
+                market=tick.market,
             )
 
         return None

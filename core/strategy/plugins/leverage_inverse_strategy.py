@@ -235,6 +235,7 @@ class LeverageInverseStrategy:
             qty=self._position_qty,
             price=None,
             reason=reason,
+            market=tick.market,
         )
 
     def _enter_inverse(self, tick: Tick, reason_detail: str) -> Signal:
@@ -256,6 +257,7 @@ class LeverageInverseStrategy:
             qty=self._position_qty,
             price=None,
             reason=reason,
+            market=tick.market,
         )
 
     def _reset_position_state(self) -> None:
@@ -293,7 +295,7 @@ class LeverageInverseStrategy:
 
         if confirm_count >= 2:
             reason = "2차 확정청산(" + ",".join(reasons) + ")"
-            return self._exit_position_full(self._long_symbol, reason)
+            return self._exit_position_full(tick, self._long_symbol, reason)
 
         if cci[-1] >= self._params.cci_overbought_warning:
             self._leverage_overbought_seen = True
@@ -304,7 +306,7 @@ class LeverageInverseStrategy:
             and detect_dead_cross(cci, cci_signal)
         ):
             reason = f"1차 경고: CCI 과열({cci[-1]:.1f}) 후 Signal 데드크로스"
-            return self._exit_position_partial(self._long_symbol, Phase.LEVERAGE_PARTIAL, reason)
+            return self._exit_position_partial(tick, self._long_symbol, Phase.LEVERAGE_PARTIAL, reason)
 
         return None
 
@@ -349,7 +351,7 @@ class LeverageInverseStrategy:
                 "2차 확정청산(" + ",".join(reasons) + f") | 저점신뢰도={low_point.confidence}"
                 f"({low_point.summary()})"
             )
-            return self._exit_position_full(self._short_symbol, reason)
+            return self._exit_position_full(tick, self._short_symbol, reason)
 
         if cci[-1] <= self._params.cci_oversold_warning:
             self._inverse_oversold_seen = True
@@ -360,7 +362,7 @@ class LeverageInverseStrategy:
             and detect_golden_cross(cci, cci_signal)
         ):
             reason = f"1차 경고: CCI 과매도({cci[-1]:.1f}) 후 Signal 골든크로스"
-            return self._exit_position_partial(self._short_symbol, Phase.INVERSE_PARTIAL, reason)
+            return self._exit_position_partial(tick, self._short_symbol, Phase.INVERSE_PARTIAL, reason)
 
         return None
 
@@ -368,7 +370,7 @@ class LeverageInverseStrategy:
     # 청산 공용 헬퍼 (레버리지·인버스 대칭 — 심볼·목표 phase만 다름)
     # -----------------------------------------------------------------------
 
-    def _exit_position_full(self, symbol: str, reason: str) -> Signal:
+    def _exit_position_full(self, tick: Tick, symbol: str, reason: str) -> Signal:
         """전량 청산 시그널 생성 후 관망 상태로 복귀."""
         qty = self._position_qty if self._position_qty > 0 else self._qty_per_unit
         self._phase = Phase.WATCHING
@@ -382,9 +384,12 @@ class LeverageInverseStrategy:
             qty=qty,
             price=None,
             reason=reason,
+            market=tick.market,
         )
 
-    def _exit_position_partial(self, symbol: str, target_phase: Phase, reason: str) -> Signal:
+    def _exit_position_partial(
+        self, tick: Tick, symbol: str, target_phase: Phase, reason: str
+    ) -> Signal:
         """부분 익절 시그널 생성 (1/3~1/2 범위, params.partial_exit_ratio)."""
         sell_qty = min(
             self._position_qty,
@@ -400,4 +405,5 @@ class LeverageInverseStrategy:
             qty=sell_qty,
             price=None,
             reason=reason,
+            market=tick.market,
         )

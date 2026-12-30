@@ -531,6 +531,7 @@ class CciBbcStrategy:
             qty=qty,
             price=tick.price,
             reason=reason,
+            market=tick.market,
         )
 
     def _to_sell_signal(self, tick: Tick, reason: str, sell_ratio: float) -> Signal:
@@ -544,4 +545,5 @@ class CciBbcStrategy:
             sell_ratio=sell_ratio,
             price=tick.price,
             reason=reason,
+            market=tick.market,
         )

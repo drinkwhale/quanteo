@@ -132,17 +132,20 @@ class RiskManager:
             qty = self._apply_reduce(signal.qty)
         else:
             held = portfolio.positions.get(signal.symbol)
-            qty = signal.resolve_sell_qty(held.qty if held else 0)
+            held_qty = held.qty if held else 0
+            qty = signal.resolve_sell_qty(held_qty)
+            if qty < 1:
+                detail = f"1주 미만 보유 {held_qty}주는 비율 매도 불가" if held_qty > 0 else "매도할 보유 수량 없음"
+                return Rejection(signal=signal, reason=f"{detail} ({signal.symbol})")
             if sellable_qty is not None:
                 qty = min(qty, sellable_qty)
-            if qty < 1:
-                return Rejection(signal=signal, reason=f"매도 가능한 보유 수량 없음 ({signal.symbol})")
+                if qty < 1:
+                    return Rejection(signal=signal, reason=f"매도 가능 수량 없음 ({signal.symbol})")
         if qty < 1:
             return Rejection(signal=signal, reason="REDUCE 적용 후 수량이 0 이하")
 
         # 6) 주문 생성
-        held = portfolio.positions.get(signal.symbol)
-        order = self._build_order(signal, qty, held.market if held else None)
+        order = self._build_order(signal, qty)
         self._daily_order_count += 1
         logger.info(
             "주문 승인: %s %s %s %d주 (client_id=%s)",
@@ -174,13 +177,13 @@ class RiskManager:
             reason = f"손절 ({pnl_pct:.2%} <= {self._config.stop_loss_pct:.2%})"
             logger.warning("손절 트리거: %s %s", position.symbol, reason)
             signal = self._make_exit_signal(position, reason)
-            return self._build_order(signal, position.qty, position.market)
+            return self._build_order(signal, position.qty)
 
         if pnl_pct >= self._config.take_profit_pct:
             reason = f"익절 ({pnl_pct:.2%} >= {self._config.take_profit_pct:.2%})"
             logger.info("익절 트리거: %s %s", position.symbol, reason)
             signal = self._make_exit_signal(position, reason)
-            return self._build_order(signal, position.qty, position.market)
+            return self._build_order(signal, position.qty)
 
         return None
 
@@ -288,11 +291,11 @@ class RiskManager:
             return reduced
         return qty
 
-    def _build_order(self, signal: Signal, qty: int, market: Market | None = None) -> Order:
+    def _build_order(self, signal: Signal, qty: int) -> Order:
         """Signal로부터 Order를 생성한다."""
         return Order(
             symbol=signal.symbol,
-            market=market or Market.DOMESTIC,  # Signal에는 시장 정보가 없다
+            market=Market(signal.market),
             side=OrderSide.BUY if signal.side == SignalSide.BUY else OrderSide.SELL,
             order_type=OrderType.LIMIT if signal.price else OrderType.MARKET,
             qty=qty,
@@ -311,6 +314,7 @@ class RiskManager:
             qty=position.qty,
             price=None,
             reason=reason,
+            market=position.market.value,
         )
 
     def _refresh_daily_counter(self) -> None:
