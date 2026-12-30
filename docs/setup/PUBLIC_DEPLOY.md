@@ -15,13 +15,20 @@ HTTPS와 비밀번호 뒤에서 제공한다. Control API 자체에는 인증이
    QUANTEO_DOMAIN=quanteo.example.com   # 도메인이 없으면 1-2-3-4.sslip.io (공인 IP)
    ```
 
-3. `$QUANTEO_HOME/config/quanteo.yaml` 작성.
+3. 폴더를 먼저 만든다. 없으면 Docker가 root 소유로 만들어 쓰기 권한 오류가 난다
+   (소유자 UID는 1000이어야 한다).
+
+   ```bash
+   mkdir -p ~/.quanteo /home/ec2-user/quanteo-home/{config,data,caddy}
+   ```
+
+   그다음 `$QUANTEO_HOME/config/quanteo.yaml`을 작성한다.
 4. `$QUANTEO_HOME/caddy/auth.caddy` 작성. 해시는
    `docker run --rm -it caddy:2-alpine caddy hash-password`로 만든다.
 
    ```
    basic_auth {
-   	quanteo <bcrypt 해시>
+     quanteo <bcrypt 해시>
    }
    ```
 
