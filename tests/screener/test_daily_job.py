@@ -151,6 +151,67 @@ class TestDailyJobRun:
         assert entries["000660"].score_snapshot == {"growth": 3}
         assert "005930" in entries
 
+    @pytest.mark.asyncio
+    async def test_sell_principle_2_removes_after_three_trading_days(self) -> None:
+        from core.store.db import StateStore
+        from tests.screener.test_bbc_timing import sell_2_history
+
+        async with StateStore(":memory:") as store:
+            await store.upsert_watchlist("000660", "SK하이닉스", {})
+            job, mocks = _make_job(store=store)
+
+            async def run(extra_days: int) -> dict:
+                async def history(ticker, _date):
+                    return sell_2_history(extra_days) if ticker == "000660" else pd.DataFrame()
+
+                mocks["pykrx"].fetch_ohlcv_history = history
+                await job.run(date="20260520")
+                return {e.symbol: e for e in await store.get_watchlist()}
+
+            signal_day = sell_2_history().index[-1].date().isoformat()
+            assert (await run(0))["000660"].sell_signal_date == signal_day
+            # 발생 후 다시 추천되어도 삭제 예정은 유지된다
+            await store.upsert_watchlist("000660", "SK하이닉스", {})
+            # 3거래일째가 되기 전에는 남아 있다 (사이의 주말은 세지 않는다)
+            assert (await run(2))["000660"].sell_signal_date == signal_day
+            entries = await run(3)
+
+        assert "000660" not in entries
+        assert "005930" in entries
+
+    @pytest.mark.asyncio
+    async def test_sell_principle_1_does_not_schedule_removal(self, monkeypatch) -> None:
+        from core.strategy.plugins.bbc_sell import BbcSellSignal, SellAction
+
+        signal = BbcSellSignal(principle=1, action=SellAction.FULL_EXIT, reason="test")
+        monkeypatch.setattr(
+            "screener.scheduler.daily_job.assess_sell_principle", lambda _candles: signal
+        )
+        store = AsyncMock()
+        store.get_watchlist.return_value = [AsyncMock(symbol="000660", sell_signal_date=None)]
+        job, _ = _make_job(store=store)
+        await job.run(date="20260520")
+
+        store.set_watchlist_sell_signal.assert_not_awaited()
+        store.delete_watchlist.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_price_failure_keeps_stock_and_still_sends_report(self) -> None:
+        store = AsyncMock()
+        store.get_watchlist.return_value = [AsyncMock(symbol="000660", sell_signal_date="2026-05-01")]
+        job, mocks = _make_job(store=store)
+
+        async def history(ticker, _date):
+            if ticker == "000660":
+                raise RuntimeError("KRX down")
+            return pd.DataFrame()
+
+        mocks["pykrx"].fetch_ohlcv_history = history
+        await job.run(date="20260520")
+
+        store.delete_watchlist.assert_not_awaited()
+        mocks["notifier"].send_daily_report_with_summaries.assert_awaited_once()
+
     def test_rejects_expire_days_that_would_wipe_watchlist(self) -> None:
         with pytest.raises(ValueError):
             _make_job(watchlist_expire_days=0)

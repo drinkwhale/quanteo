@@ -395,6 +395,7 @@ class WatchlistItem(BaseModel):
     added_at: str
     source: str
     score_snapshot: dict[str, Any]
+    sell_signal_date: str | None = None  # 매도 2원칙 발생 거래일 — 3거래일 뒤 삭제된다
 
 
 class WatchlistResponse(BaseModel):

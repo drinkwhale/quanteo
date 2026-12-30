@@ -84,6 +84,27 @@ describe("WatchlistPage", () => {
     expect(screen.getByText("growth 4")).toBeInTheDocument();
   });
 
+  it("매도 2원칙이 발생한 종목에 발생일 배지를 보여준다", async () => {
+    vi.mocked(api.getWatchlist).mockResolvedValue({
+      items: [
+        {
+          symbol: "005930",
+          name: "삼성전자",
+          added_at: "2026-12-28T09:00:00+00:00",
+          source: "screener",
+          score_snapshot: {},
+          sell_signal_date: "2026-12-29",
+        },
+      ],
+    });
+
+    render(<WatchlistPage />);
+
+    await waitFor(() =>
+      expect(screen.getByText("매도 2원칙 12.29")).toBeInTheDocument(),
+    );
+  });
+
   it("API 에러 시 에러 메시지를 보여준다", async () => {
     vi.mocked(api.getWatchlist).mockRejectedValue(
       new Error("500 Internal Server Error"),

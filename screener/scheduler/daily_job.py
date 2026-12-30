@@ -21,7 +21,11 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from screener.agents.analyst_agent import RankedStock, StockSummary
-from screener.pipeline.bbc_timing import assess_buy_principle, candles_from_history
+from screener.pipeline.bbc_timing import (
+    assess_buy_principle,
+    assess_sell_principle,
+    candles_from_history,
+)
 from screener.pipeline.ranker import (
     earnings_surprise_flag,
     foreign_institution_streak,
@@ -57,6 +61,9 @@ KST = pytz.timezone("Asia/Seoul")
 
 _MAX_RETRIES = 3
 _INITIAL_RETRY_DELAY = 5.0  # 초
+
+# 매도 2원칙 발생 후 워치리스트에서 삭제하기까지의 거래일 수
+_SELL_EXPIRE_TRADING_DAYS = 3
 
 
 class DailyJob:
@@ -243,6 +250,7 @@ class DailyJob:
                 self._watchlist_expire_days,
                 pruned,
             )
+            await self._expire_sold_watchlist(self._store, date)
 
         # 7) Reporter
         if self._notifier is not None:
@@ -255,6 +263,39 @@ class DailyJob:
             len(filtered),
             len(ranked),
         )
+
+    async def _expire_sold_watchlist(self, store: StateStore, date: str) -> None:
+        """매도 2원칙이 발생한 종목을 기록하고, 3거래일이 지나면 워치리스트에서 삭제한다.
+
+        거래일은 발생일 이후 일봉 개수로 센다 — 주말·공휴일은 일봉이 없어 자연히 빠진다.
+        발생 후 다시 추천되어도 기록은 유지되며, 삭제된 뒤 추천되면 새로 등록된다.
+        """
+        for entry in await store.get_watchlist():
+            # 한 종목의 시세 조회 실패가 나머지 종목과 리포트를 막지 않게 한다. 다음 실행 때 다시 본다.
+            try:
+                history = await self._pykrx.fetch_ohlcv_history(entry.symbol, date)
+                candles = candles_from_history(history, entry.symbol)
+                if entry.sell_signal_date is None:
+                    signal = assess_sell_principle(candles)
+                    if signal is not None and signal.principle == 2:
+                        day = candles[-1].timestamp.date().isoformat()
+                        await store.set_watchlist_sell_signal(entry.symbol, day)
+                        logger.info("워치리스트 매도 2원칙 발생: %s (%s)", entry.symbol, day)
+                    continue
+
+                elapsed = sum(
+                    c.timestamp.date().isoformat() > entry.sell_signal_date for c in candles
+                )
+                if elapsed >= _SELL_EXPIRE_TRADING_DAYS:
+                    await store.delete_watchlist(entry.symbol)
+                    logger.info(
+                        "워치리스트 삭제: %s (매도 2원칙 %s 이후 %d거래일)",
+                        entry.symbol,
+                        entry.sell_signal_date,
+                        elapsed,
+                    )
+            except Exception as exc:
+                logger.warning("워치리스트 매도 원칙 확인 실패(%s): %s", entry.symbol, exc)
 
 
 class DailyJobScheduler:

@@ -1,4 +1,4 @@
-"""박병창 매수 3원칙 기반 매수 타이밍 판정 — Stock Miner 리포트용.
+"""박병창 매수 3원칙·매도 2원칙 일봉 판정 — Stock Miner 리포트·워치리스트용.
 
 Screener/Scorer와 동일하게 결정론적 계산이다(LLM 미사용). 라이브 트레이딩 엔진의
 core.strategy.plugins.bbc_buy.evaluate_buy()를 그대로 재사용해 배치(일봉) 분석에서도
@@ -23,6 +23,7 @@ import pandas as pd
 from core.marketdata.models import Candle
 from core.strategy.indicators.ma import calculate_sma
 from core.strategy.plugins.bbc_buy import BbcBuySignal, evaluate_buy
+from core.strategy.plugins.bbc_sell import BbcSellSignal, evaluate_sell
 
 _EOD_TIME = time(18, 30)
 # ma20 계산 + 제2원칙의 최근 20봉 peak_volume 참조에 필요한 최소 캔들 수
@@ -90,4 +91,28 @@ def assess_buy_principle(candles: list[Candle]) -> BbcBuySignal | None:
         candles=candles,
         current_time=_EOD_TIME,
         current_open=latest.open,
+    )
+
+
+def assess_sell_principle(candles: list[Candle]) -> BbcSellSignal | None:
+    """최근 일봉 히스토리로 매도 2원칙을 평가한다.
+
+    Args:
+        candles: 오래된 것부터 최신 순 Candle 리스트.
+
+    Returns:
+        마지막 거래일에 충족된 BbcSellSignal, 없으면 None. 캔들 수가 부족(< 21)하면 None.
+    """
+    if len(candles) < _MIN_CANDLES:
+        return None
+
+    closes = [c.close for c in candles]
+    latest = candles[-1]
+    return evaluate_sell(
+        current_price=latest.close,
+        ma5=calculate_sma(closes, 5)[-1],
+        ma20=calculate_sma(closes, 20)[-1],
+        candles=candles,
+        current_volume=latest.volume,
+        volume_ma20=calculate_sma([float(c.volume) for c in candles], 20)[-1],
     )

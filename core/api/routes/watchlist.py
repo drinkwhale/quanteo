@@ -35,6 +35,7 @@ async def get_watchlist(container: ContainerDep) -> WatchlistResponse:
             added_at=e.added_at,
             source=e.source,
             score_snapshot=e.score_snapshot,
+            sell_signal_date=e.sell_signal_date,
         )
         for e in entries
     ]

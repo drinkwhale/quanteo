@@ -74,6 +74,7 @@ class WatchlistEntry:
     added_at: str
     source: str
     score_snapshot: dict
+    sell_signal_date: str | None = None
 
 
 class StateStore:
@@ -119,8 +120,21 @@ class StateStore:
             await self._conn.execute(ddl)
         for idx in CREATE_INDEXES:
             await self._conn.execute(idx)
+        await self._add_watchlist_sell_signal_date()
         await self._conn.commit()
         logger.debug("DB 마이그레이션 완료")
+
+    async def _add_watchlist_sell_signal_date(self) -> None:
+        """이 컬럼이 없던 기존 DB에 추가한다 (CREATE IF NOT EXISTS로는 추가되지 않는다)."""
+        cursor = await self.conn.execute("PRAGMA table_info(watchlist)")
+        if any(row["name"] == "sell_signal_date" for row in await cursor.fetchall()):
+            return
+        try:
+            await self.conn.execute("ALTER TABLE watchlist ADD COLUMN sell_signal_date TEXT")
+        except aiosqlite.OperationalError as exc:
+            # core와 screener가 동시에 시작하면 다른 프로세스가 먼저 추가했을 수 있다.
+            if "duplicate column" not in str(exc):
+                raise
 
     @property
     def conn(self) -> aiosqlite.Connection:
@@ -369,6 +383,19 @@ class StateStore:
         await self.conn.commit()
         return cursor.rowcount
 
+    async def set_watchlist_sell_signal(self, symbol: str, date: str) -> None:
+        """매도 2원칙 발생 거래일(YYYY-MM-DD)을 기록한다. 이미 있으면 최초 날짜를 유지한다."""
+        await self.conn.execute(
+            "UPDATE watchlist SET sell_signal_date = COALESCE(sell_signal_date, ?) WHERE symbol = ?",
+            (date, symbol),
+        )
+        await self.conn.commit()
+
+    async def delete_watchlist(self, symbol: str) -> None:
+        """워치리스트에서 종목 하나를 삭제한다."""
+        await self.conn.execute("DELETE FROM watchlist WHERE symbol = ?", (symbol,))
+        await self.conn.commit()
+
     async def get_watchlist(self) -> list[WatchlistEntry]:
         """전체 워치리스트를 등록일 순으로 반환한다."""
         cursor = await self.conn.execute("SELECT * FROM watchlist ORDER BY added_at")
@@ -380,6 +407,7 @@ class StateStore:
                 added_at=row["added_at"],
                 source=row["source"],
                 score_snapshot=json.loads(row["score_snapshot"]) if row["score_snapshot"] else {},
+                sell_signal_date=row["sell_signal_date"],
             )
             for row in rows
         ]
