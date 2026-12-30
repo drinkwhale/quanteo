@@ -386,25 +386,25 @@ class CciBbcStrategy:
         if sell_signal:
             return sell_signal
 
-        # 매도 검토 (score < 0 또는 BBC 매도 원칙)
-        if score_obj.score < 0:
-            bbc_sell = evaluate_sell(
-                current_price=tick.price,
-                ma5=ma5_val,
-                ma20=ma20_val,
-                candles=candles,
-                current_volume=current_volume,
-                volume_ma20=volume_ma20,
-            )
-            if bbc_sell:
-                ratio = _SELL_RATIO[bbc_sell.action]
-                if ratio >= 1.0:
-                    return self._to_sell_signal(tick, bbc_sell.reason, ratio)
+        # BBC 매도 원칙 확인 (스펙 8.2절 — 신뢰도 점수와 무관).
+        # 2원칙 구간은 정배열·거래량 가점을 받으므로 점수로 거르면 분할 매도가 나오지 않는다.
+        bbc_sell = evaluate_sell(
+            current_price=tick.price,
+            ma5=ma5_val,
+            ma20=ma20_val,
+            candles=candles,
+            current_volume=current_volume,
+            volume_ma20=volume_ma20,
+        )
+        if bbc_sell:
+            ratio = _SELL_RATIO[bbc_sell.action]
+            if ratio < 1.0:
                 # 분할 매도는 하루 1회 — 틱마다 반복되면 남은 물량이 연쇄 매도된다
                 trade_date = tick.timestamp.astimezone(_KST).date()
-                if self._last_partial_sell_date != trade_date:
-                    self._last_partial_sell_date = trade_date
-                    return self._to_sell_signal(tick, bbc_sell.reason, ratio)
+                if self._last_partial_sell_date == trade_date:
+                    return None  # 매도 조건이 유지되는 동안 재매수도 하지 않는다
+                self._last_partial_sell_date = trade_date
+            return self._to_sell_signal(tick, bbc_sell.reason, ratio)
 
         # 1단계: 월봉 BULLISH 여부 — 신규 매수에만 적용한다.
         # 하락장에서도 청산은 가능해야 하므로 매도 평가 뒤에 확인한다.
