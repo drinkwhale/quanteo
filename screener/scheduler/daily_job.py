@@ -22,6 +22,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from screener.agents.analyst_agent import RankedStock, StockSummary
+from screener.data.collectors.pykrx_client import universe_gaps
 from screener.pipeline.bbc_timing import (
     assess_buy_principle,
     assess_sell_principle,
@@ -173,6 +174,11 @@ class DailyJob:
             raise RuntimeError(
                 f"유니버스 조회 결과가 비어 있습니다({date}) — KRX 응답 실패(로그인 차단 등) 의심, "
                 "휴장일 폴백(최대 7영업일)까지 시도했으나 데이터 없음"
+            )
+        gaps = universe_gaps(universe)
+        if gaps:
+            raise RuntimeError(
+                f"KRX 시세 일부 누락({date}): {', '.join(gaps)} — 추천·워치리스트 등록 중단"
             )
 
         avg_trading_value = await compute_avg_trading_value_20d(self._pykrx, date)

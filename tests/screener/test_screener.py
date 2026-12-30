@@ -108,13 +108,38 @@ class TestFilterUniverse:
         assert any("필터" in record.message for record in caplog.records)
 
 
+def _snapshot(column: str, value: float) -> pd.DataFrame:
+    """두 시장이 모두 조회된 하루치 시세."""
+    return pd.DataFrame(
+        {
+            "ticker": ["A", "B"],
+            "market": ["KOSPI", "KOSDAQ"],
+            "market_cap": [1.0, 1.0],
+            "per": [10.0, 10.0],
+            column: [value, value],
+        }
+    )
+
+
 class TestComputeAvgTradingValue20d:
+    @pytest.mark.asyncio
+    async def test_skips_day_with_missing_market(self) -> None:
+        client = AsyncMock()
+        partial = _snapshot("trading_value", 9000.0).iloc[:1]  # KOSDAQ 조회 실패
+        client.fetch_universe.side_effect = [
+            _snapshot("trading_value", 1000.0),
+            partial,
+            _snapshot("trading_value", 3000.0),
+        ]
+
+        result = await compute_avg_trading_value_20d(client, "20260723", days=2)
+
+        assert result.to_dict() == {"A": 2000.0, "B": 2000.0}
+
     @pytest.mark.asyncio
     async def test_averages_across_trading_days(self) -> None:
         client = AsyncMock()
-        client.fetch_universe.return_value = pd.DataFrame(
-            {"ticker": ["A"], "trading_value": [1000.0]}
-        )
+        client.fetch_universe.return_value = _snapshot("trading_value", 1000.0)
 
         result = await compute_avg_trading_value_20d(client, "20260721", days=5)
 
@@ -124,9 +149,7 @@ class TestComputeAvgTradingValue20d:
     @pytest.mark.asyncio
     async def test_skips_weekends(self) -> None:
         client = AsyncMock()
-        client.fetch_universe.return_value = pd.DataFrame(
-            {"ticker": ["A"], "trading_value": [1000.0]}
-        )
+        client.fetch_universe.return_value = _snapshot("trading_value", 1000.0)
 
         # 2026-07-21은 화요일 — 5 거래일 뒤로 가면 주말 2일을 건너뛰어야 한다.
         await compute_avg_trading_value_20d(client, "20260721", days=5)
