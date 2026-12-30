@@ -217,12 +217,12 @@ TypeScript 대시보드 파일 수정 시 (공개 배포 구성에서만 Docker 
   - `cd dashboard && npm install` 실행
   - `package-lock.json` 갱신 (필수 커밋)
   - 로컬 개발: `npm run dev`
-  - 공개 배포: `docker compose up -d --build quanteo-web` (`dashboard/Dockerfile`)
+  - 공개 배포(`.env`의 `COMPOSE_FILE`에 `docker-compose.prod.yml` 포함 시): `docker compose up -d --build quanteo-web`
 
 **현재 Docker 구성:**
 
 - `quanteo:latest` 이미지: Python 3.12 + uv + `core/`, `info/`, `screener/` 모듈
-- `quanteo-core` 서비스: Control API 서빙 (포트 8000)
+- `quanteo-core` 서비스: Control API 서빙 (포트 8000, 로컬 전용. 공개 배포 시 호스트에 열지 않음)
 - `quanteo-screener` 서비스: Stock Miner 독립 실행
 - `quanteo-web` 서비스: 대시보드 + HTTPS·비밀번호 프록시(Caddy). `docker-compose.prod.yml` 적용 시에만 기동 — [docs/setup/PUBLIC_DEPLOY.md](docs/setup/PUBLIC_DEPLOY.md)
 

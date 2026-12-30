@@ -33,7 +33,8 @@ services:
     restart: unless-stopped
 
     ports:
-      - "8000:8000"
+      # Control API에는 인증이 없으므로 이 컴퓨터에서만 접속할 수 있게 연다.
+      - "127.0.0.1:8000:8000"
 
     volumes:
       # quanteo.yaml(자격증명) + sqlite DB — 호스트 ~/quanteo 전체를 그대로 마운트.

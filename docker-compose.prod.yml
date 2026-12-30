@@ -2,9 +2,9 @@
 # .env의 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml 로 자동 적용된다.
 services:
   quanteo-core:
-    # 인증 없는 API가 인터넷에 직접 노출되지 않도록 서버 내부에서만 연다.
-    ports: !override
-      - "127.0.0.1:8000:8000"
+    # 인증 없는 API를 호스트에 아예 열지 않는다 — quanteo-web이 내부 네트워크로만 접근.
+    # (Docker 28 미만에서는 127.0.0.1에 연 포트도 같은 L2 네트워크에서 접근될 수 있다)
+    ports: !reset []
 
   quanteo-web:
     build:

@@ -1,18 +1,19 @@
 # 서버 공개 배포 (HTTPS + 비밀번호)
 
 `docker-compose.prod.yml`이 Caddy 컨테이너(`quanteo-web`)를 추가해 대시보드와 Control API를
-HTTPS와 비밀번호 뒤에서 제공한다. Control API 자체에는 인증이 없으므로 8000 포트는
-서버 내부(`127.0.0.1`)에서만 열린다.
+HTTPS와 비밀번호 뒤에서 제공한다. Control API 자체에는 인증이 없으므로 공개 배포에서는
+8000 포트를 호스트에 열지 않고, `quanteo-web`만 Docker 내부 네트워크로 접근한다.
 
-## 준비
+## 처음 배포하기
 
-1. Docker, Docker Compose 2.24.4 이상 설치.
-2. 저장소 루트에 `.env` 작성 (커밋 금지):
+1. Docker와 Docker Compose 2.24.4 이상을 설치한다.
+2. 저장소 루트에 `.env`를 작성한다 (커밋 금지). `QUANTEO_DOMAIN`은 소문자로 쓴다.
+   도메인이 없으면 공인 IP로 만든 `1-2-3-4.sslip.io` 형식의 주소를 쓸 수 있다.
 
    ```bash
    COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
    QUANTEO_HOME=/home/ec2-user/quanteo-home
-   QUANTEO_DOMAIN=quanteo.example.com   # 도메인이 없으면 1-2-3-4.sslip.io (공인 IP)
+   QUANTEO_DOMAIN=quanteo.example.com
    ```
 
 3. 폴더를 먼저 만든다. 없으면 Docker가 root 소유로 만들어 쓰기 권한 오류가 난다
@@ -22,27 +23,38 @@ HTTPS와 비밀번호 뒤에서 제공한다. Control API 자체에는 인증이
    mkdir -p ~/.quanteo /home/ec2-user/quanteo-home/{config,data,caddy}
    ```
 
-   그다음 `$QUANTEO_HOME/config/quanteo.yaml`을 작성한다.
-4. `$QUANTEO_HOME/caddy/auth.caddy` 작성. 해시는
+4. `quanteo.yaml.example`을 `$QUANTEO_HOME/config/quanteo.yaml`로 복사하고
+   `toss.client_id`와 `toss.client_secret`을 채운다. 파일이나 `toss` 설정이 없으면
+   `quanteo-core`가 시작 직후 종료되며 재시작을 반복한다.
+5. `$QUANTEO_HOME/caddy/users.caddy`에 `아이디 해시`를 한 줄로 적는다. 해시는
    `docker run --rm -it caddy:2-alpine caddy hash-password`로 만든다.
+   파일이 없으면 `quanteo-web`이 시작되지 않고, 비어 있으면 모든 접속이 401로 막힌다.
 
    ```
-   basic_auth {
-     quanteo <bcrypt 해시>
-   }
+   quanteo $2a$14$...
    ```
 
-5. 방화벽(AWS 보안그룹)에서 80, 443 허용. 8000은 열지 않는다.
+6. 방화벽(AWS 보안그룹)에서 80, 443을 허용한다. 8000은 열지 않는다.
+7. 저장소 루트에서 배포하고 확인한다.
+
+   ```bash
+   docker compose up -d --build
+   docker compose ps -a    # core·web은 Up. screener는 비활성화 상태면 Exited (0)이 정상
+   curl -s -o /dev/null -w '%{http_code}\n' https://quanteo.example.com/api/status   # 반드시 401
+   ```
+
+   마지막 결과가 `200`이면 비밀번호 없이 열린 상태이므로 즉시 `docker compose stop quanteo-web`으로
+   내린다.
 
 ## 운영
 
 ```bash
-docker compose up -d --build            # 배포·코드 변경 반영
-docker compose ps                       # 상태
-docker compose logs -f quanteo-core     # 로그
+docker compose up -d --build            # Python·대시보드 코드 변경 반영
+docker compose restart quanteo-web      # deploy/Caddyfile·비밀번호 변경 반영 (up만으로는 반영 안 됨)
 docker compose restart quanteo-core     # quanteo.yaml 변경 반영
-docker compose restart quanteo-web      # 비밀번호 변경 반영
+docker compose logs -f quanteo-core     # 로그
 docker compose down                     # 중지
+bash scripts/check_public_deploy.sh     # 인증·포트 구성 점검 (임시 컨테이너 사용)
 ```
 
 공인 IP가 바뀌면 `sslip.io` 주소도 바뀐다. AWS Elastic IP로 고정하거나 `.env`의

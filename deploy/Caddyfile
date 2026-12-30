@@ -11,8 +11,11 @@
 	}
 
 	route {
-		# 사용자·bcrypt 해시는 저장소 밖 파일에서 읽는다 (커밋 금지)
-		import /etc/caddy/secrets/auth.caddy
+		# 사용자·bcrypt 해시는 저장소 밖 파일에서 읽는다 (커밋 금지).
+		# basic_auth 블록은 반드시 여기에 둔다 — 파일이 비어도 전체 401로 막힌다.
+		basic_auth {
+			import /etc/caddy/secrets/users.caddy
+		}
 
 		# 브라우저가 저장한 비밀번호를 다른 사이트가 악용하는 요청(CSRF) 차단
 		@crossOrigin {
