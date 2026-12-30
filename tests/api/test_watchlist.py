@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -117,7 +119,7 @@ async def test_existing_db_gets_sell_signal_date_and_keeps_entries(tmp_path):
 
 async def test_watchlist_exposes_sell_signal_date_and_keeps_first(store, client):
     await store.upsert_watchlist(symbol="005930", name="삼성전자", score_snapshot={})
-    await store.set_watchlist_sell_signal("005930", "2026-12-28")
-    await store.set_watchlist_sell_signal("005930", "2026-12-29")
+    await store.record_watchlist_sell_check("005930", date(2026, 12, 28), date(2026, 12, 28))
+    await store.record_watchlist_sell_check("005930", date(2026, 12, 29), date(2026, 12, 29))
 
     assert client.get("/watchlist").json()["items"][0]["sell_signal_date"] == "2026-12-28"

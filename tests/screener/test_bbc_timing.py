@@ -84,7 +84,9 @@ def sell_2_history(extra_days: int = 0) -> pd.DataFrame:
 
 class TestAssessSellPrinciple:
     def test_too_few_candles_returns_none(self) -> None:
-        assert assess_sell_principle(candles_from_history(sell_2_history().head(20), "A")) is None
+        # 매도 2원칙이 발생한 날로 끝나지만 20개뿐인 일봉
+        history = sell_2_history().iloc[5:25]
+        assert assess_sell_principle(candles_from_history(history, "A")) is None
 
     def test_uptrend_returns_none(self) -> None:
         assert assess_sell_principle(candles_from_history(sell_2_history().head(24), "A")) is None

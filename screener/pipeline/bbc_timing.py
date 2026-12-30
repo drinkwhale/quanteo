@@ -1,9 +1,9 @@
 """박병창 매수 3원칙·매도 2원칙 일봉 판정 — Stock Miner 리포트·워치리스트용.
 
 Screener/Scorer와 동일하게 결정론적 계산이다(LLM 미사용). 라이브 트레이딩 엔진의
-core.strategy.plugins.bbc_buy.evaluate_buy()를 그대로 재사용해 배치(일봉) 분석에서도
+core.strategy.plugins의 evaluate_buy()·evaluate_sell()을 그대로 재사용해 배치(일봉) 분석에서도
 같은 판정 로직을 쓴다 — 라이브/배치 두 시스템 간 시그널 불일치를 피하기 위함
-(core.strategy.* 는 core.execution/core.adapters를 import하지 않는 순수 지표
+(bbc_buy·bbc_sell·indicators는 core.execution/core.adapters를 import하지 않는 순수 지표
 모듈이라 screener/의 "매매 코어 미연동" 경계를 넘지 않는다).
 
 일봉 기준 평가라 evaluate_buy()의 오전(10시 이전)/오후(14시 이후) 분기 중 항상
@@ -11,6 +11,7 @@ core.strategy.plugins.bbc_buy.evaluate_buy()를 그대로 재사용해 배치(�
 (price>ma5 & 거래량 급증)과 제2/3원칙은 일봉 지표만으로 판정 가능해 문제없지만,
 제1원칙 오전 전용 조건("시가 아래 하락 후 재돌파")은 장중 가격 경로가 필요해
 일봉 데이터로는 재현 불가 — 이 배치 평가에서는 자연히 오후 분기로만 판정된다.
+매도 판정에는 시각 분기가 없다.
 """
 
 from __future__ import annotations

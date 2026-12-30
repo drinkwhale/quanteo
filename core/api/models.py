@@ -381,7 +381,7 @@ class MarketStockSummary(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# /watchlist — 사용자가 Telegram에서 승인한 관심종목 (core/store/db.py WatchlistEntry 미러)
+# /watchlist — Stock Miner 추천 또는 Telegram으로 등록된 관심종목 (core/store/db.py WatchlistEntry 미러)
 # ---------------------------------------------------------------------------
 
 

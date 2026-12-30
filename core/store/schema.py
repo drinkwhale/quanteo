@@ -101,6 +101,7 @@ CREATE TABLE IF NOT EXISTS watchlist (
     source          TEXT    NOT NULL DEFAULT 'screener' CHECK(source IN ('screener')),
     score_snapshot  TEXT,
     sell_signal_date TEXT,  -- 박병창 매도 2원칙 발생 거래일 (YYYY-MM-DD)
+    sell_checked_date TEXT, -- 매도 원칙을 마지막으로 확인한 거래일 (YYYY-MM-DD)
     UNIQUE(symbol)
 )
 """
