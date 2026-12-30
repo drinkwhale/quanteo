@@ -673,3 +673,13 @@ def test_no_trade_when_moving_average_missing(monkeypatch: pytest.MonkeyPatch, m
 
 def test_every_sell_action_has_ratio():
     assert set(_SELL_RATIO) == set(SellAction)
+
+
+def test_signals_carry_tick_market(monkeypatch: pytest.MonkeyPatch):
+    """매수·매도 시그널 모두 틱의 시장을 담는다."""
+    strategy = CciBbcStrategy(symbol="TEST", mtf_data=_make_mtf())
+    _force_buy(monkeypatch, strategy)
+    buy = _run_tick(strategy, replace(_make_tick(), market="overseas"))
+    sell = _run_tick(strategy, replace(_make_tick(price=90.0), market="overseas"))
+    assert (buy.side, buy.market) == (SignalSide.BUY, "overseas")
+    assert (sell.side, sell.market) == (SignalSide.SELL, "overseas")

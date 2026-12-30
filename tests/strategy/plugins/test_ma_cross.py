@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -229,3 +230,15 @@ class TestMACrossDiagnostics:
         s = MACrossStrategy(symbol="005930", fast_period=3, slow_period=5)
         s.on_tick(_tick(100.0), _ctx())
         assert s.slow_ma is None
+
+
+def test_signal_carries_tick_market():
+    """매수·매도 시그널 모두 틱의 시장을 담는다."""
+    s = MACrossStrategy(symbol="AAPL", fast_period=2, slow_period=3)
+    signals = [
+        s.on_tick(replace(_tick(price, symbol="AAPL"), market="overseas"), _ctx("AAPL"))
+        for price in [10.0, 9.0, 8.0, 20.0, 1.0, 1.0]
+    ]
+    fired = [sig for sig in signals if sig is not None]
+    assert [sig.side for sig in fired] == [SignalSide.BUY, SignalSide.SELL]
+    assert {sig.market for sig in fired} == {"overseas"}
