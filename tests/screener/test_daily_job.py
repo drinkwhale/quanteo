@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 from screener.agents.analyst_agent import StockSummary
-from screener.data.collectors.dart_client import FinancialStatement
+from screener.data.collectors.dart_client import FinancialStatement, YearlyFinancials
 from screener.pipeline.screener import ScreenerConfig
 from screener.scheduler.daily_job import DailyJob, DailyJobScheduler
 
@@ -31,6 +31,11 @@ def _universe_df() -> pd.DataFrame:
     )
 
 
+def _statement(has_data: bool = True) -> FinancialStatement:
+    years = [YearlyFinancials(year=2025, revenue=100.0)] if has_data else []
+    return FinancialStatement(corp_code="005930", years=years)
+
+
 def _make_job(**overrides) -> tuple[DailyJob, dict]:
     pykrx = AsyncMock()
     pykrx.fetch_universe = AsyncMock(return_value=_universe_df())
@@ -43,7 +48,7 @@ def _make_job(**overrides) -> tuple[DailyJob, dict]:
     pykrx.fetch_ohlcv_history = AsyncMock(return_value=pd.DataFrame())
 
     dart = AsyncMock()
-    dart.fetch_financials = AsyncMock(return_value=FinancialStatement(corp_code="005930", years=[]))
+    dart.fetch_financials = AsyncMock(return_value=_statement())
     dart.fetch_recent_disclosures = AsyncMock(return_value=[])
 
     analyst = AsyncMock()
@@ -261,6 +266,33 @@ class TestDailyJobRun:
 
         mocks["notifier"].send_daily_report_with_summaries.assert_not_called()
         mocks["notifier"].send_error_alert.assert_called_once()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("missing", "stops"), [(3, False), (4, True)])
+    async def test_stops_and_alerts_when_over_30pct_financials_missing(
+        self, monkeypatch, missing: int, stops: bool
+    ) -> None:
+        monkeypatch.setattr(asyncio, "sleep", AsyncMock())
+        store = AsyncMock()
+        job, mocks = _make_job(store=store)
+        tickers = [f"{i:06d}" for i in range(10)]
+        universe = pd.concat([_universe_df()] * 10, ignore_index=True).assign(ticker=tickers)
+        mocks["pykrx"].fetch_universe = AsyncMock(return_value=universe)
+
+        async def financials(ticker):
+            return _statement(has_data=tickers.index(ticker) >= missing)
+
+        mocks["dart"].fetch_financials = financials
+        await job.run("20260721")
+
+        notifier = mocks["notifier"]
+        if stops:
+            store.upsert_watchlist.assert_not_awaited()
+            notifier.send_daily_report_with_summaries.assert_not_awaited()
+            assert "재무 데이터 누락 4/10" in notifier.send_error_alert.call_args.args[0]
+        else:
+            assert store.upsert_watchlist.await_count == 10
+            notifier.send_error_alert.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_empty_after_filter_alerts_instead_of_silent_skip(self, monkeypatch) -> None:

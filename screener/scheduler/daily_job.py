@@ -62,6 +62,9 @@ KST = pytz.timezone("Asia/Seoul")
 _MAX_RETRIES = 3
 _INITIAL_RETRY_DELAY = 5.0  # 초
 
+# 재무제표가 없는 종목이 이 비율을 넘으면 추천을 중단한다. 우선주·신규상장 등 일부 결측은 정상이다.
+_MAX_MISSING_FINANCIALS = 0.3
+
 # 매도 2원칙 발생 후 워치리스트에서 삭제하기까지의 거래일 수
 _SELL_EXPIRE_TRADING_DAYS = 3
 
@@ -170,6 +173,12 @@ class DailyJob:
         statements = {}
         for ticker in tickers:
             statements[ticker] = await self._dart.fetch_financials(ticker)
+        # 재무 점수 없이 뽑은 종목이 추천·워치리스트에 오르지 않도록 여기서 멈춘다 (run()이 재시도 후 알림).
+        missing = sum(not s.years for s in statements.values())
+        if missing > len(statements) * _MAX_MISSING_FINANCIALS:
+            raise RuntimeError(
+                f"DART 재무 데이터 누락 {missing}/{len(statements)}종목 — 추천·워치리스트 등록 중단"
+            )
         features = build_financial_features(statements)
         merged = filtered.merge(features, on="ticker", how="left")
 
