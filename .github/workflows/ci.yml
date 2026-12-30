@@ -23,3 +23,15 @@ jobs:
 
       - name: Run tests
         run: uv run pytest
+
+  public-deploy:
+    name: Public deploy config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build dashboard image
+        run: docker build -t quanteo-web:latest dashboard
+
+      - name: Check authentication and port exposure
+        run: bash scripts/check_public_deploy.sh
