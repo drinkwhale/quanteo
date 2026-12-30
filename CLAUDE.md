@@ -210,23 +210,23 @@ Python 백엔드 파일 수정 시:
   - `docker compose up -d --build` 또는 `docker compose build quanteo-core`
 - [ ] API 엔드포인트 추가/수정 시: 자동으로 `core/api/` 모듈이 rebuild되므로 별도 처리 불필요
 
-TypeScript 대시보드 파일 수정 시 (현재 Docker 미포함):
+TypeScript 대시보드 파일 수정 시 (공개 배포 구성에서만 Docker 포함):
 
 - [ ] `dashboard/src/`, `dashboard/package.json` 파일 변경 확인
 - [ ] 새로운 npm 의존성 추가 시:
   - `cd dashboard && npm install` 실행
   - `package-lock.json` 갱신 (필수 커밋)
-  - **현재:** Docker 이미지에 대시보드 미포함 — `npm run dev` 또는 수동 빌드로 로컬 개발
-  - **Phase 18 계획:** 대시보드를 Docker에 포함할 때 Dockerfile에 Node.js 빌드 스테이지 추가
+  - 로컬 개발: `npm run dev`
+  - 공개 배포(`.env`의 `COMPOSE_FILE`에 `docker-compose.prod.yml` 포함 시): `docker compose up -d --build quanteo-web`
 
 **현재 Docker 구성:**
 
 - `quanteo:latest` 이미지: Python 3.12 + uv + `core/`, `info/`, `screener/` 모듈
-- `quanteo-core` 서비스: Control API 서빙 (포트 8000)
+- `quanteo-core` 서비스: Control API 서빙 (포트 8000, 로컬 전용. 공개 배포 시 호스트에 열지 않음)
 - `quanteo-screener` 서비스: Stock Miner 독립 실행
+- `quanteo-web` 서비스: 대시보드 + HTTPS·비밀번호 프록시(Caddy). `docker-compose.prod.yml` 적용 시에만 기동 — [docs/setup/PUBLIC_DEPLOY.md](docs/setup/PUBLIC_DEPLOY.md)
 
-**대시보드 미포함 이유:** Phase 17에서 추가된 차트 기능은 프론트엔드 전용.
-백엔드 API(`GET /candles`)는 기존 Dockerfile로 자동 포함. 대시보드 통합은 추후 Phase 18에서 분석 예정.
+**주의:** Control API에는 자체 인증이 없다. 8000 포트를 인터넷에 직접 열지 말고 반드시 `quanteo-web`을 거친다.
 
 ## 규칙 및 제약
 

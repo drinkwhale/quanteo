@@ -1,0 +1,35 @@
+# 공개 배포용 오버라이드 — 절차: docs/setup/PUBLIC_DEPLOY.md
+# .env의 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml 로 자동 적용된다.
+services:
+  quanteo-core:
+    # 인증 없는 API를 호스트에 아예 열지 않는다 — quanteo-web이 내부 네트워크로만 접근.
+    # (Docker 28 미만에서는 127.0.0.1에 연 포트도 같은 L2 네트워크에서 접근될 수 있다)
+    ports: !reset []
+
+  quanteo-web:
+    build:
+      context: ./dashboard
+    image: quanteo-web:latest
+    container_name: quanteo-web
+    restart: unless-stopped
+    depends_on:
+      - quanteo-core
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      QUANTEO_DOMAIN: ${QUANTEO_DOMAIN:?.env에 QUANTEO_DOMAIN을 설정하세요}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - "${QUANTEO_HOME:?.env에 QUANTEO_HOME을 설정하세요}/caddy:/etc/caddy/secrets:ro"
+      - caddy-data:/data
+      - caddy-config:/config
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+volumes:
+  caddy-data:
+  caddy-config:

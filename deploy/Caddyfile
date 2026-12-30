@@ -1,0 +1,48 @@
+# 공개 배포용 — Control API에는 자체 인증이 없으므로 모든 경로를 비밀번호로 보호한다.
+{$QUANTEO_DOMAIN} {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	route {
+		# 사용자·bcrypt 해시는 저장소 밖 파일에서 읽는다 (커밋 금지).
+		# basic_auth 블록은 반드시 여기에 둔다 — 파일이 비어도 전체 401로 막힌다.
+		basic_auth {
+			import /etc/caddy/secrets/users.caddy
+		}
+
+		# 브라우저가 저장한 비밀번호를 다른 사이트가 악용하는 요청(CSRF) 차단
+		@crossOrigin {
+			header Origin *
+			not header Origin https://{$QUANTEO_DOMAIN}
+		}
+		respond @crossOrigin 403
+
+		handle_path /api/* {
+			reverse_proxy quanteo-core:8000
+		}
+		handle /stream {
+			reverse_proxy quanteo-core:8000
+		}
+		# 해시가 붙은 빌드 파일 — 없으면 index.html로 대체하지 않고 404를 돌려준다
+		handle /assets/* {
+			root * /srv
+			@exists file
+			header @exists Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+		handle {
+			root * /srv
+			# 재배포 직후 옛 index.html이 사라진 빌드 파일을 가리키지 않도록 매번 재검증
+			header Cache-Control "no-cache"
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}
