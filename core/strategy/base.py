@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Protocol, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
 from core.marketdata.models import Candle, Tick
 
@@ -45,6 +45,7 @@ class Signal:
         sell_ratio: 보유 수량 대비 매도 비율 (0 초과 1 이하, SELL 전용).
             지정하면 qty 대신 이 비율을 쓴다. 전략은 보유 수량을 모르므로
             Risk Manager(라이브)·BacktestEngine이 실제 수량으로 환산한다.
+        market: 시장 구분. 주문의 market으로 그대로 전달되므로 전략은 tick.market을 넘긴다.
     """
 
     strategy: str
@@ -55,6 +56,7 @@ class Signal:
     reason: str = ""
     timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
     sell_ratio: float | None = None
+    market: Literal["domestic", "overseas"] = "domestic"
 
     def __post_init__(self) -> None:
         if self.qty < 1:
@@ -67,17 +69,19 @@ class Signal:
             if not 0 < self.sell_ratio <= 1:
                 raise ValueError(f"sell_ratio는 0 초과 1 이하여야 합니다, 입력값: {self.sell_ratio}")
 
-    def resolve_sell_qty(self, held_qty: int) -> int:
+    def resolve_sell_qty(self, held_qty: float) -> int:
         """보유 수량을 기준으로 실제 매도 수량을 계산한다.
 
         sell_ratio가 없으면 qty를 그대로 반환한다. 있으면 보유분에 비율을 적용하며,
-        보유분이 있는 한 최소 1주, 보유가 없으면 0을 반환한다.
+        1주 이상 보유하면 최소 1주, 1주 미만이면 0을 반환한다.
+        해외주식 소수점 보유분은 버린다 (Toss는 소수점 수량을 미국 시장가 매도에만 허용).
         """
         if self.sell_ratio is None:
             return self.qty
-        if held_qty <= 0:
+        whole_shares = int(held_qty)
+        if whole_shares < 1:
             return 0
-        return min(held_qty, max(1, round(held_qty * self.sell_ratio)))
+        return min(whole_shares, max(1, round(whole_shares * self.sell_ratio)))
 
 
 # ---------------------------------------------------------------------------

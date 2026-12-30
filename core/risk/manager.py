@@ -128,9 +128,11 @@ class RiskManager:
             qty = self._apply_reduce(signal.qty)
         else:
             held = portfolio.positions.get(signal.symbol)
-            qty = signal.resolve_sell_qty(held.qty if held else 0)
+            held_qty = held.qty if held else 0
+            qty = signal.resolve_sell_qty(held_qty)
             if qty < 1:
-                return Rejection(signal=signal, reason=f"매도할 보유 수량 없음 ({signal.symbol})")
+                detail = f"1주 미만 보유 {held_qty}주는 비율 매도 불가" if held_qty > 0 else "매도할 보유 수량 없음"
+                return Rejection(signal=signal, reason=f"{detail} ({signal.symbol})")
         if qty < 1:
             return Rejection(signal=signal, reason="REDUCE 적용 후 수량이 0 이하")
 
@@ -287,7 +289,7 @@ class RiskManager:
 
         return Order(
             symbol=signal.symbol,
-            market=Market.DOMESTIC,  # 추후 Signal에 market 필드 추가 시 변경
+            market=Market(signal.market),
             side=OrderSide.BUY if signal.side == SignalSide.BUY else OrderSide.SELL,
             order_type=OrderType.LIMIT if signal.price else OrderType.MARKET,
             qty=qty,
@@ -306,6 +308,7 @@ class RiskManager:
             qty=position.qty,
             price=None,
             reason=reason,
+            market=position.market.value,
         )
 
     def _refresh_daily_counter(self) -> None:

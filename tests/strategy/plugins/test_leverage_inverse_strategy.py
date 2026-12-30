@@ -41,7 +41,7 @@ def _tick(price: float = 100.0, symbol: str = _UNDERLYING) -> Tick:
         price=price,
         volume=1000,
         timestamp=datetime(2026, 1, 1, tzinfo=UTC),
-        market="domestic",
+        market="overseas",
     )
 
 
@@ -131,6 +131,7 @@ class TestEntries:
         assert signal is not None
         assert signal.side == SignalSide.BUY
         assert signal.symbol == _LONG
+        assert signal.market == "overseas"
         assert signal.qty == 10
         assert strategy.phase == Phase.LEVERAGE_HOLDING
         assert strategy.position_qty == 10
@@ -148,6 +149,7 @@ class TestEntries:
         assert signal is not None
         assert signal.side == SignalSide.BUY
         assert signal.symbol == _SHORT
+        assert signal.market == "overseas"
         assert strategy.phase == Phase.INVERSE_HOLDING
 
     def test_조건_미충족시_None_watching_유지(self) -> None:
@@ -182,6 +184,7 @@ class TestLeverageExit:
         assert signal is not None
         assert signal.side == SignalSide.SELL
         assert signal.symbol == _LONG
+        assert signal.market == "overseas"
         assert signal.qty == 10
         assert strategy.phase == Phase.WATCHING
         assert strategy.position_qty == 0
@@ -219,6 +222,7 @@ class TestLeverageExit:
         assert second is not None
         assert second.side == SignalSide.SELL
         assert second.symbol == _LONG
+        assert second.market == "overseas"
         assert second.qty == 4  # round(10 * 0.4)
         assert strategy.phase == Phase.LEVERAGE_PARTIAL
         assert strategy.position_qty == 6
@@ -262,6 +266,7 @@ class TestLeverageExit:
         assert signal is not None
         assert signal.side == SignalSide.SELL
         assert signal.symbol == _LONG
+        assert signal.market == "overseas"
         assert signal.qty == 6
         assert strategy.phase == Phase.WATCHING
         assert strategy.position_qty == 0
@@ -285,6 +290,7 @@ class TestInverseExit:
         assert signal is not None
         assert signal.side == SignalSide.SELL
         assert signal.symbol == _SHORT
+        assert signal.market == "overseas"
         assert signal.qty == 10
         assert strategy.phase == Phase.WATCHING
         assert "저점신뢰도" in signal.reason
@@ -319,6 +325,7 @@ class TestInverseExit:
         assert second is not None
         assert second.side == SignalSide.SELL
         assert second.symbol == _SHORT
+        assert second.market == "overseas"
         assert second.qty == 4
         assert strategy.phase == Phase.INVERSE_PARTIAL
         assert strategy.position_qty == 6
@@ -362,6 +369,7 @@ class TestInverseExit:
         assert signal is not None
         assert signal.side == SignalSide.SELL
         assert signal.symbol == _SHORT
+        assert signal.market == "overseas"
         assert signal.qty == 6
         assert strategy.phase == Phase.WATCHING
         assert strategy.position_qty == 0
@@ -405,6 +413,7 @@ class TestEndToEndOnTick:
         assert signal is not None
         assert signal.side == SignalSide.BUY
         assert signal.symbol == _LONG
+        assert signal.market == "overseas"
         assert strategy.phase == Phase.LEVERAGE_HOLDING
         assert strategy.position_qty == 10
 
@@ -417,5 +426,6 @@ class TestEndToEndOnTick:
         assert signal is not None
         assert signal.side == SignalSide.BUY
         assert signal.symbol == _SHORT
+        assert signal.market == "overseas"
         assert strategy.phase == Phase.INVERSE_HOLDING
         assert strategy.position_qty == 10
