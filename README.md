@@ -67,7 +67,7 @@ quanteo/
 ├── core/                        # Python 매매 코어
 │   ├── app.py                   # 진입점 — asyncio.gather() 조립 + prod 게이트
 │   ├── config/
-│   │   └── settings.py          # 환경(prod/vps)·Toss 자격증명·Telegram 설정
+│   │   └── settings.py          # Toss 자격증명·Telegram·자동 매도 설정
 │   ├── adapters/
 │   │   ├── base.py              # BrokerAdapter·MarketPoller Protocol
 │   │   ├── models.py            # 공통 어댑터 모델 (OrderAck 등)

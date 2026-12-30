@@ -1,8 +1,7 @@
 """
 T020: 통합 테스트 — 시그널 → Risk Manager → Order Executor 파이프라인.
 
-vps(모의투자) 환경에서 전체 흐름을 검증한다.
-KIS API는 mock으로 대체하여 외부 의존성 없이 실행 가능하다.
+브로커를 mock으로 대체해 전체 흐름을 검증한다. 실제 주문 API는 호출하지 않는다.
 """
 
 from __future__ import annotations
