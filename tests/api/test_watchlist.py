@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -92,3 +94,32 @@ async def test_prune_watchlist_removes_only_entries_older_than_cutoff(store, cli
     assert pruned == 1
     symbols = [item["symbol"] for item in client.get("/watchlist").json()["items"]]
     assert symbols == ["005930"]
+
+
+async def test_existing_db_gets_sell_signal_date_and_keeps_entries(tmp_path):
+    """sell_signal_date가 없던 배포본의 DB를 열어도 등록 종목이 그대로 남아야 한다."""
+    import sqlite3
+
+    path = tmp_path / "old.db"
+    with sqlite3.connect(path) as conn:
+        conn.execute(
+            "CREATE TABLE watchlist (id INTEGER PRIMARY KEY, symbol TEXT NOT NULL UNIQUE,"
+            " name TEXT NOT NULL, added_at TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'screener',"
+            " score_snapshot TEXT)"
+        )
+        conn.execute(
+            "INSERT INTO watchlist (symbol, name, added_at) VALUES ('005930', '삼성전자', '2026-12-01')"
+        )
+
+    for _ in range(2):  # 다시 열어도 안전해야 한다
+        async with StateStore(str(path)) as s:
+            entries = await s.get_watchlist()
+        assert [(e.symbol, e.sell_signal_date) for e in entries] == [("005930", None)]
+
+
+async def test_watchlist_exposes_sell_signal_date_and_keeps_first(store, client):
+    await store.upsert_watchlist(symbol="005930", name="삼성전자", score_snapshot={})
+    await store.record_watchlist_sell_check("005930", date(2026, 12, 28), date(2026, 12, 28))
+    await store.record_watchlist_sell_check("005930", date(2026, 12, 29), date(2026, 12, 29))
+
+    assert client.get("/watchlist").json()["items"][0]["sell_signal_date"] == "2026-12-28"

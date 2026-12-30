@@ -75,6 +75,16 @@ class FinancialStatement:
     corp_code: str
     years: list[YearlyFinancials]
 
+    @property
+    def has_data(self) -> bool:
+        """재무 항목이 하나라도 있으면 True. 응답은 왔지만 계정명을 못 알아본 경우는 False."""
+        return any(
+            value is not None
+            for year in self.years
+            for name, value in vars(year).items()
+            if name != "year"
+        )
+
 
 @dataclass(frozen=True)
 class Disclosure:

@@ -736,7 +736,8 @@
   - **분기 캐시:** 재무제표는 `screener/data/cache/{corp_code}_financials_{quarter}.parquet`, 갱신일 체크
     후 캐시 히트 시 API 미호출 (분기당 1회만 갱신, 스펙 4.4절)
   - **API 장애 처리:** `OpenDartReader` 예외 시 `logger.error` + 해당 종목 스코어링에서 재무 축 `None`
-    처리(전체 파이프라인 중단 금지) — T060과 동일한 장애 격리 원칙
+    처리(전체 파이프라인 중단 금지) — T060과 동일한 장애 격리 원칙. 단, 재무제표가 빈 종목이 30%를
+    넘으면 `DailyJob`이 추천을 중단하고 Telegram으로 알린다
   - `tests/screener/test_dart_client.py`: 분기 캐시 히트/미스, API 예외 시 격리 처리 검증
 
 - [x] **T103** `pipeline/scorer.py` — 5축 스코어링 (성장성/수익성/현금흐름/재무안정성/상대가치)

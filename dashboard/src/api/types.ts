@@ -180,6 +180,8 @@ export interface WatchlistItem {
   added_at: string;
   source: string;
   score_snapshot: Record<string, number>;
+  /** 매도 2원칙 발생 거래일(YYYY-MM-DD) — 3거래일 뒤 목록에서 삭제된다 */
+  sell_signal_date?: string | null;
 }
 
 export interface WatchlistResponse {

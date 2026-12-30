@@ -381,7 +381,7 @@ class MarketStockSummary(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# /watchlist — 사용자가 Telegram에서 승인한 관심종목 (core/store/db.py WatchlistEntry 미러)
+# /watchlist — Stock Miner 추천 또는 Telegram으로 등록된 관심종목 (core/store/db.py WatchlistEntry 미러)
 # ---------------------------------------------------------------------------
 
 
@@ -395,6 +395,7 @@ class WatchlistItem(BaseModel):
     added_at: str
     source: str
     score_snapshot: dict[str, Any]
+    sell_signal_date: str | None = None  # 매도 2원칙 발생 거래일 — 3거래일 뒤 삭제된다
 
 
 class WatchlistResponse(BaseModel):

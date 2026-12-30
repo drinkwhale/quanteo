@@ -22,7 +22,7 @@ router = APIRouter()
 
 @router.get("/watchlist", response_model=WatchlistResponse, summary="관심종목 조회")
 async def get_watchlist(container: ContainerDep) -> WatchlistResponse:
-    """사용자가 승인한 관심종목 전체를 등록일 순으로 반환한다.
+    """등록된 관심종목 전체를 등록일 순으로 반환한다.
 
     아직 등록된 종목이 없으면 빈 목록을 반환한다(404가 아니다) — watchlist
     테이블 자체는 항상 존재하고, "비어 있음"은 정상 상태이기 때문이다.
@@ -35,6 +35,7 @@ async def get_watchlist(container: ContainerDep) -> WatchlistResponse:
             added_at=e.added_at,
             source=e.source,
             score_snapshot=e.score_snapshot,
+            sell_signal_date=e.sell_signal_date,
         )
         for e in entries
     ]

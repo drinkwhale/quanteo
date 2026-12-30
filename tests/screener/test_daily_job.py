@@ -8,10 +8,13 @@ from unittest.mock import AsyncMock
 import pandas as pd
 import pytest
 
+from core.store.db import StateStore
+from core.strategy.plugins.bbc_sell import BbcSellSignal, SellAction
 from screener.agents.analyst_agent import StockSummary
-from screener.data.collectors.dart_client import FinancialStatement
+from screener.data.collectors.dart_client import FinancialStatement, YearlyFinancials
 from screener.pipeline.screener import ScreenerConfig
 from screener.scheduler.daily_job import DailyJob, DailyJobScheduler
+from tests.screener.test_bbc_timing import sell_2_history
 
 
 def _universe_df() -> pd.DataFrame:
@@ -31,6 +34,11 @@ def _universe_df() -> pd.DataFrame:
     )
 
 
+def _statement(has_data: bool = True) -> FinancialStatement:
+    year = YearlyFinancials(year=2025, revenue=100.0 if has_data else None)
+    return FinancialStatement(corp_code="005930", years=[year])
+
+
 def _make_job(**overrides) -> tuple[DailyJob, dict]:
     pykrx = AsyncMock()
     pykrx.fetch_universe = AsyncMock(return_value=_universe_df())
@@ -43,7 +51,7 @@ def _make_job(**overrides) -> tuple[DailyJob, dict]:
     pykrx.fetch_ohlcv_history = AsyncMock(return_value=pd.DataFrame())
 
     dart = AsyncMock()
-    dart.fetch_financials = AsyncMock(return_value=FinancialStatement(corp_code="005930", years=[]))
+    dart.fetch_financials = AsyncMock(return_value=_statement())
     dart.fetch_recent_disclosures = AsyncMock(return_value=[])
 
     analyst = AsyncMock()
@@ -78,6 +86,20 @@ def _make_job(**overrides) -> tuple[DailyJob, dict]:
         **overrides,
     )
     return job, mocks
+
+
+SIGNAL_DAY = sell_2_history().index[-1].date().isoformat()
+
+
+async def _run_with_history(job: DailyJob, mocks: dict, history: pd.DataFrame) -> dict:
+    """000660은 주어진 일봉으로, 나머지는 신호 없는 일봉으로 실행하고 {종목: 매도 신호일}을 반환한다."""
+
+    async def fetch(ticker, _date):
+        return history if ticker == "000660" else sell_2_history().head(24)
+
+    mocks["pykrx"].fetch_ohlcv_history = fetch
+    await job.run(date="20260520")
+    return {e.symbol: e.sell_signal_date for e in await job._store.get_watchlist()}
 
 
 class TestDailyJobRun:
@@ -140,8 +162,6 @@ class TestDailyJobRun:
 
     @pytest.mark.asyncio
     async def test_drops_stale_bbc_from_stocks_not_recommended_again(self) -> None:
-        from core.store.db import StateStore
-
         async with StateStore(":memory:") as store:
             await store.upsert_watchlist("000660", "SK하이닉스", {"growth": 3, "bbc_principle": 1})
             job, _ = _make_job(store=store)
@@ -150,6 +170,103 @@ class TestDailyJobRun:
 
         assert entries["000660"].score_snapshot == {"growth": 3}
         assert "005930" in entries
+
+    @pytest.mark.asyncio
+    async def test_sell_principle_2_removes_after_three_trading_days(self) -> None:
+        async with StateStore(":memory:") as store:
+            await store.upsert_watchlist("000660", "SK하이닉스", {})
+            job, mocks = _make_job(store=store)
+
+            assert (await _run_with_history(job, mocks, sell_2_history())) == {
+                "000660": SIGNAL_DAY,
+                "005930": None,
+            }
+            # 발생 후 다시 추천되어도 삭제 예정은 유지된다
+            await store.upsert_watchlist("000660", "SK하이닉스", {})
+            # 3거래일째가 되기 전에는 남아 있다 (사이의 주말은 세지 않는다)
+            entries = await _run_with_history(job, mocks, sell_2_history(2))
+            assert entries["000660"] == SIGNAL_DAY
+            # 평일 공휴일로 일봉이 하루 빠지면 그만큼 늦춰진다
+            holiday = sell_2_history(3)
+            holiday = holiday.drop(holiday.index[25])
+            assert "000660" in await _run_with_history(job, mocks, holiday)
+
+            assert await _run_with_history(job, mocks, sell_2_history(3)) == {"005930": None}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("principle", "expected"), [(1, None), (2, SIGNAL_DAY)])
+    async def test_only_principle_2_schedules_removal(
+        self, monkeypatch, principle, expected
+    ) -> None:
+        signal = BbcSellSignal(principle=principle, action=SellAction.FULL_EXIT, reason="test")
+        monkeypatch.setattr(
+            "screener.scheduler.daily_job.assess_sell_principle", lambda _candles: signal
+        )
+        async with StateStore(":memory:") as store:
+            await store.upsert_watchlist("000660", "SK하이닉스", {})
+            job, mocks = _make_job(store=store)
+            entries = await _run_with_history(job, mocks, sell_2_history())
+
+        assert entries["000660"] == expected
+
+    @pytest.mark.asyncio
+    async def test_signal_on_missed_day_is_found_on_next_run(self) -> None:
+        async with StateStore(":memory:") as store:
+            await store.upsert_watchlist("000660", "SK하이닉스", {})
+            job, mocks = _make_job(store=store)
+            await _run_with_history(job, mocks, sell_2_history().head(24))
+            # 신호가 난 25번째 거래일에는 실행하지 못했다
+            entries = await _run_with_history(job, mocks, sell_2_history(1))
+
+        assert entries["000660"] == SIGNAL_DAY
+
+    @pytest.mark.asyncio
+    async def test_signal_before_registration_is_ignored(self) -> None:
+        async with StateStore(":memory:") as store:
+            await store.upsert_watchlist("000660", "SK하이닉스", {})
+            job, mocks = _make_job(store=store)
+            entries = await _run_with_history(job, mocks, sell_2_history(1))
+
+        assert entries["000660"] is None
+
+    @pytest.mark.asyncio
+    async def test_expires_even_when_recommendation_is_stopped(self, monkeypatch) -> None:
+        monkeypatch.setattr(asyncio, "sleep", AsyncMock())
+        async with StateStore(":memory:") as store:
+            await store.upsert_watchlist("000660", "SK하이닉스", {})
+            job, mocks = _make_job(store=store)
+            await _run_with_history(job, mocks, sell_2_history())
+            await store.delete_watchlist("005930")
+            mocks["dart"].fetch_financials = AsyncMock(return_value=_statement(has_data=False))
+            entries = await _run_with_history(job, mocks, sell_2_history(3))
+
+        assert entries == {}
+        assert "재무 데이터 누락" in mocks["notifier"].send_error_alert.call_args_list[-1].args[0]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("raises", [False, True])
+    async def test_price_failure_is_reported_and_does_not_block_others(self, raises) -> None:
+        async with StateStore(":memory:") as store:
+            await store.upsert_watchlist("111111", "조회실패", {})
+            await store.upsert_watchlist("000660", "SK하이닉스", {})
+            job, mocks = _make_job(store=store)
+
+            async def history(ticker, _date):
+                if ticker == "111111":
+                    if raises:
+                        raise RuntimeError("KRX down")
+                    return pd.DataFrame()  # 실제 PykrxClient의 조회 실패
+                return sell_2_history()
+
+            mocks["pykrx"].fetch_ohlcv_history = history
+            await job.run(date="20260520")
+            entries = {e.symbol: e.sell_signal_date for e in await store.get_watchlist()}
+
+        assert entries["111111"] is None
+        assert entries["000660"] == SIGNAL_DAY
+        mocks["notifier"].send_error_alert.assert_awaited_once()
+        assert "1종목: 조회실패" in mocks["notifier"].send_error_alert.call_args.args[0]
+        mocks["notifier"].send_daily_report_with_summaries.assert_awaited_once()
 
     def test_rejects_expire_days_that_would_wipe_watchlist(self) -> None:
         with pytest.raises(ValueError):
@@ -200,6 +317,36 @@ class TestDailyJobRun:
 
         mocks["notifier"].send_daily_report_with_summaries.assert_not_called()
         mocks["notifier"].send_error_alert.assert_called_once()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("missing", "stops"), [(3, False), (4, True)])
+    async def test_stops_and_alerts_when_over_30pct_financials_missing(
+        self, monkeypatch, missing: int, stops: bool
+    ) -> None:
+        monkeypatch.setattr(asyncio, "sleep", AsyncMock())
+        store = AsyncMock()
+        job, mocks = _make_job(store=store)
+        tickers = [f"{i:06d}" for i in range(10)]
+        universe = pd.concat([_universe_df()] * 10, ignore_index=True).assign(ticker=tickers)
+        mocks["pykrx"].fetch_universe = AsyncMock(return_value=universe)
+
+        async def financials(ticker):
+            index = tickers.index(ticker)
+            if index == 0:  # 응답 자체가 없는 경우. 나머지 결측은 항목이 모두 빈 경우다.
+                return FinancialStatement(corp_code=ticker, years=[])
+            return _statement(has_data=index >= missing)
+
+        mocks["dart"].fetch_financials = financials
+        await job.run("20260721")
+
+        notifier = mocks["notifier"]
+        if stops:
+            store.upsert_watchlist.assert_not_awaited()
+            notifier.send_daily_report_with_summaries.assert_not_awaited()
+            assert "재무 데이터 누락 4/10" in notifier.send_error_alert.call_args.args[0]
+        else:
+            assert store.upsert_watchlist.await_count == 10
+            notifier.send_error_alert.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_empty_after_filter_alerts_instead_of_silent_skip(self, monkeypatch) -> None:

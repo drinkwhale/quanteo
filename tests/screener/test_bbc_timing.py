@@ -9,7 +9,11 @@ from __future__ import annotations
 
 import pandas as pd
 
-from screener.pipeline.bbc_timing import assess_buy_principle, candles_from_history
+from screener.pipeline.bbc_timing import (
+    assess_buy_principle,
+    assess_sell_principle,
+    candles_from_history,
+)
 
 
 def _history_df(closes: list[float], volumes: list[int]) -> pd.DataFrame:
@@ -68,3 +72,27 @@ class TestAssessBuyPrinciple:
 
         assert signal is not None
         assert signal.principle == 1
+
+
+def sell_2_history(extra_days: int = 0) -> pd.DataFrame:
+    """25번째 거래일에 매도 2원칙(5·20일선 사이 + 음봉 + 거래량 증가)이 발생하는 일봉."""
+    closes = [100.0 + i for i in range(24)] + [116.0] + [118.0] * extra_days
+    df = _history_df(closes, [1000] * 24 + [1800] + [1000] * extra_days)
+    df.iloc[24, df.columns.get_loc("시가")] = 119.0
+    return df
+
+
+class TestAssessSellPrinciple:
+    def test_too_few_candles_returns_none(self) -> None:
+        # 매도 2원칙이 발생한 날로 끝나지만 20개뿐인 일봉
+        history = sell_2_history().iloc[5:25]
+        assert assess_sell_principle(candles_from_history(history, "A")) is None
+
+    def test_uptrend_returns_none(self) -> None:
+        assert assess_sell_principle(candles_from_history(sell_2_history().head(24), "A")) is None
+
+    def test_bearish_volume_between_ma5_and_ma20_is_principle_2(self) -> None:
+        signal = assess_sell_principle(candles_from_history(sell_2_history(), "A"))
+
+        assert signal is not None
+        assert signal.principle == 2

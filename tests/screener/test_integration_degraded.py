@@ -1,7 +1,8 @@
-"""통합 테스트: DART API + Claude API 동시 장애 시에도 파이프라인이 완주하는지.
+"""통합 테스트: DART 공시 + Claude API 동시 장애 시에도 파이프라인이 완주하는지.
 
-무음 실패 금지 원칙(T058/T102 폴백 조합) — 재무 데이터·LLM 요약이 모두
-없어도 정량 데이터(시세·밸류에이션)만으로 리포트 발송까지 완주해야 한다.
+무음 실패 금지 원칙(T058/T102 폴백 조합) — 공시·LLM 요약이 없어도 정량
+데이터만으로 리포트 발송까지 완주해야 한다. 재무제표가 대량으로 비는 경우는
+추천을 중단한다(test_daily_job.py 참고).
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import pandas as pd
 import pytest
 
 from screener.agents.analyst_agent import AnalystAgent
-from screener.data.collectors.dart_client import DartClient
+from screener.data.collectors.dart_client import DartClient, FinancialStatement, YearlyFinancials
 from screener.data.collectors.pykrx_client import PykrxClient
 from screener.notify.telegram_reporter import ScreenerNotifier
 from screener.pipeline.screener import ScreenerConfig
@@ -66,9 +67,15 @@ def _ohlcv_side_effect(*args, **kwargs):
 
 
 @pytest.mark.asyncio
-async def test_dart_and_claude_down_still_sends_quant_report(tmp_path: Path) -> None:
+async def test_disclosures_and_claude_down_still_sends_quant_report(tmp_path: Path) -> None:
     pykrx = PykrxClient(cache_dir=tmp_path / "pykrx")
     dart = DartClient(api_key="test-dart-key", cache_dir=tmp_path / "dart")
+    # 재무제표는 분기 캐시에 있고 DART API만 내려간 상황
+    for ticker in TICKERS:
+        dart._save_cache(
+            dart._cache_path(ticker),
+            FinancialStatement(ticker, [YearlyFinancials(year=2025, revenue=100.0)]),
+        )
     analyst = AnalystAgent(api_key="test-anthropic-key")
 
     fake_tg = AsyncMock()
@@ -86,7 +93,7 @@ async def test_dart_and_claude_down_still_sends_quant_report(tmp_path: Path) -> 
         report_top_n=10,
     )
 
-    # DART: 생성자에서부터 예외 — fetch_financials()/fetch_recent_disclosures() 둘 다 장애
+    # DART: 생성자에서부터 예외 — fetch_recent_disclosures() 장애
     mock_httpx_client = AsyncMock()
     mock_httpx_client.post = AsyncMock(side_effect=Exception("Claude API down"))
     mock_httpx_client.__aenter__.return_value = mock_httpx_client
@@ -118,7 +125,6 @@ async def test_dart_and_claude_down_still_sends_quant_report(tmp_path: Path) -> 
     sent_texts = [c.args[0] for c in fake_tg.send_raw.call_args_list]
     assert any("오늘의 발굴 종목" in t for t in sent_texts)
 
-    # DART 장애 → 재무 피처 전부 결측 → 정량 스코어(PER 등)만으로 발송
     stock_texts = sent_texts[1:]
     for text in stock_texts:
         assert "PER" in text  # 시세/밸류에이션은 pykrx 경로라 DART 장애와 무관하게 살아있음

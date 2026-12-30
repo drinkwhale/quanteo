@@ -33,6 +33,17 @@ function BbcBadge({ principle }: { principle: number }) {
   );
 }
 
+function SellBadge({ date }: { date: string }) {
+  return (
+    <span
+      title={`${date} 매도 2원칙 발생 — 3거래일 뒤 목록에서 삭제됩니다`}
+      className="ml-2 inline-flex h-5 items-center whitespace-nowrap rounded-full bg-muted/10 px-2 text-2xs font-bold text-dim"
+    >
+      매도 2원칙 {date.slice(5).replace("-", ".")}
+    </span>
+  );
+}
+
 export function WatchlistPage() {
   const { watchlist, error, isLoading, refetch } = useWatchlist();
   // BBC 충족 종목을 위로 — sort는 안정 정렬이라 나머지는 API 순서(등록일순)를 유지한다.
@@ -68,7 +79,9 @@ export function WatchlistPage() {
           <br />
           Stock Miner가 평일 18:30 추천 상위 종목을 자동으로 등록하고,
           <br />
-          7일간 다시 추천되지 않은 종목은 자동으로 제외합니다.
+          7일간 다시 추천되지 않거나 매도 2원칙 발생 후 3거래일이 지난 종목은
+          <br />
+          자동으로 제외합니다.
         </p>
       )}
 
@@ -97,6 +110,9 @@ export function WatchlistPage() {
                   </span>
                   {BBC_KEY in item.score_snapshot && (
                     <BbcBadge principle={item.score_snapshot[BBC_KEY]} />
+                  )}
+                  {item.sell_signal_date && (
+                    <SellBadge date={item.sell_signal_date} />
                   )}
                 </td>
                 <td className="font-mono text-xs text-muted">
