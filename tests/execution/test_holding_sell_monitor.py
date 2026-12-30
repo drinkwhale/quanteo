@@ -61,6 +61,7 @@ class FakeBroker:
     def __init__(self, last=PARTIAL_40, qty: float = 100, market: Market = Market.DOMESTIC) -> None:
         self.holdings = {SYM: qty}
         self.market = market
+        self.markets: dict[str, Market] = {}
         self.candles = _candles(last)
         self.sellable: int | None = None
         self.open_orders: list = []
@@ -72,7 +73,8 @@ class FakeBroker:
         items = [
             BalanceItem(
                 symbol=s, symbol_name=s, qty=q, avg_price=100.0, current_price=0.0,
-                eval_amount=0.0, profit_loss=0.0, profit_loss_rate=0.0, market=self.market,
+                eval_amount=0.0, profit_loss=0.0, profit_loss_rate=0.0,
+                market=self.markets.get(s, self.market),
             )
             for s, q in self.holdings.items()
         ]
@@ -250,7 +252,7 @@ async def test_unknown_result_is_not_retried_and_alerts(store, error):
     broker.submit_error = None
     await monitor.check_once(NOW)
     assert len(broker.orders) == 1
-    assert _types(events)[-1] == EventType.ERROR
+    assert _types(events) == [EventType.SIGNAL, EventType.ERROR]
 
 
 async def test_daily_limit_and_kill_switch_do_not_block_exit(store):
@@ -260,6 +262,37 @@ async def test_daily_limit_and_kill_switch_do_not_block_exit(store):
     monitor, _ = _monitor(broker, store, risk=risk)
     await monitor.check_once(NOW)
     assert len(broker.orders) == 1
+
+
+async def test_order_record_failure_is_not_sent_and_allows_retry(store):
+    broker = FakeBroker(PARTIAL_40)
+    monitor, events = _monitor(broker, store)
+    await store.conn.execute("ALTER TABLE orders RENAME TO orders_x")
+    monitor._executor._fetch_existing = _none  # type: ignore[method-assign]
+    await monitor.check_once(NOW)
+    assert broker.orders == []
+    assert _types(events) == [EventType.SIGNAL, EventType.ORDER_REJECTED]
+    assert await store.get_partial_sell_date(SYM) is None
+
+
+async def _none(*_):
+    return None
+
+
+async def test_calendar_failure_only_blocks_its_own_market(store):
+    broker = FakeBroker(FULL_EXIT)
+    broker.holdings["AAPL"] = 10
+    broker.markets = {"AAPL": Market.OVERSEAS}
+
+    async def broken():
+        raise RuntimeError("캘린더 조회 실패")
+
+    broker.get_market_calendar_us = broken  # type: ignore[method-assign]
+    monitor, events = _monitor(broker, store)
+    for _ in range(3):
+        await monitor.check_once(NOW)
+    assert {o.symbol for o in broker.orders} == {SYM}
+    assert _types(events).count(EventType.ERROR) == 1
 
 
 async def test_only_allowed_symbols_are_sold(store):

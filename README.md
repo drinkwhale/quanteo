@@ -185,8 +185,8 @@ cp quanteo.yaml.example ~/quanteo/config/quanteo.yaml
 # Control API만 구동 (시세·주문 없음, 개발·검수용)
 uv run python -m core.app --env vps
 
-# 트레이딩 전체 활성화
-uv run python -m core.app --env vps --with-trading
+# 보유 종목 자동 매도 포함 (Toss는 모의투자가 없어 vps에서도 실주문이 나간다)
+uv run python -m core.app --env vps --with-trading --i-understand-real-money
 
 # 실전 환경 (이중 확인 필수)
 uv run python -m core.app --env prod --with-trading --i-understand-real-money

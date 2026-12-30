@@ -24,14 +24,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal, Protocol
 from zoneinfo import ZoneInfo
 
-import httpx
-
 from core.adapters.models import BalanceInfo, BalanceItem
 from core.adapters.toss.models import KrMarketCalendar, TossCandle, TossOrder, UsMarketCalendar
 from core.config.settings import Market
 from core.events.bus import EventBus
 from core.events.types import Event, EventType
-from core.execution.executor import OrderExecutor
+from core.execution.executor import OrderExecutor, is_definite_rejection
 from core.marketdata.models import Candle
 from core.risk.manager import RiskManager
 from core.risk.models import Portfolio, Position, Rejection
@@ -65,15 +63,6 @@ def _exchange_date(moment: datetime, market: Market) -> str:
     """거래소 현지 날짜. 미국 장은 KST 자정을 넘기므로 현지 시각으로 센다."""
     tz = _US_EASTERN if market == Market.OVERSEAS else _KST
     return moment.astimezone(tz).date().isoformat()
-
-
-def _is_definite_rejection(exc: Exception) -> bool:
-    """브로커가 주문을 받지 않은 것이 확실한 오류인지 판단한다."""
-    return (
-        isinstance(exc, httpx.HTTPStatusError)
-        and 400 <= exc.response.status_code < 500
-        and exc.response.status_code != 408
-    )
 
 
 class HoldingSellMonitor:
@@ -137,9 +126,15 @@ class HoldingSellMonitor:
             for item in balance.items
             if item.qty >= 1 and (self._symbols == "all" or item.symbol in self._symbols)
         ]
-        open_markets = {
-            market for market in {item.market for item in holdings} if await self._is_open(market, now)
-        }
+        open_markets: set[Market] = set()
+        for market in {item.market for item in holdings}:
+            try:
+                if await self._is_open(market, now):
+                    open_markets.add(market)
+                self._failures.pop(market.value, None)
+            except Exception as exc:
+                # 한 시장의 조회 실패가 다른 시장의 청산을 막지 않게 한다.
+                self._record_failure(market.value, exc)
 
         for item in holdings:
             if item.market not in open_markets:
@@ -249,8 +244,9 @@ class HoldingSellMonitor:
         try:
             await self._executor.submit(result)
         except Exception as exc:
-            # 로그와 ORDER_REJECTED 알림은 executor가 남긴다.
-            if _is_definite_rejection(exc):
+            logger.exception("매도 주문 실패 (symbol=%s)", symbol)
+            if is_definite_rejection(exc):
+                # ORDER_REJECTED 알림은 executor가 보낸다.
                 if partial_date:
                     await self._store.clear_partial_sell(symbol)
                 return
@@ -264,7 +260,10 @@ class HoldingSellMonitor:
             )
 
     def _record_failure(self, symbol: str, exc: Exception) -> None:
-        """연속 실패를 세고 기준에 도달하면 한 번 알린다. symbol이 비면 전체 확인 실패다."""
+        """연속 실패를 세고 기준에 도달하면 한 번 알린다.
+
+        symbol에는 종목 코드나 시장 이름이 오며, 비면 전체 확인 실패다.
+        """
         count = self._failures.get(symbol, 0) + 1
         self._failures[symbol] = count
         target = symbol or "보유 종목 전체"

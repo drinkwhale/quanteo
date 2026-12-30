@@ -556,6 +556,19 @@ async def test_get_candles_returns_oldest_first():
 
 
 @pytest.mark.asyncio
+async def test_get_candles_skips_row_with_bad_timestamp():
+    rows = [
+        {"timestamp": "2026-06-30T00:00:00+09:00", "closePrice": "30", "volume": "1"},
+        {"timestamp": "", "closePrice": "1", "volume": "1"},
+    ]
+    client = _make_client({"result": {"candles": rows}})
+
+    candles = await client.get_candles("005930", "1d", count=2)
+
+    assert [int(c.close_price) for c in candles] == [30]
+
+
+@pytest.mark.asyncio
 async def test_get_market_calendar_kr_is_open():
     body = {
         "result": {

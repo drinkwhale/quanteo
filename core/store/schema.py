@@ -143,7 +143,6 @@ CREATE_INDEXES = [
     "CREATE INDEX IF NOT EXISTS idx_market_data_value ON market_data(trading_value)",
 ]
 
-# 실행 순서 (FK 의존성 고려)
 # 실주문 분할 매도의 하루 1회 제한 (재시작 후에도 유지)
 CREATE_PARTIAL_SELLS = """
 CREATE TABLE IF NOT EXISTS partial_sells (
@@ -152,6 +151,7 @@ CREATE TABLE IF NOT EXISTS partial_sells (
 )
 """
 
+# 실행 순서 (FK 의존성 고려)
 ALL_TABLES: list[str] = [
     CREATE_POSITIONS,
     CREATE_ORDERS,

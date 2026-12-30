@@ -227,7 +227,13 @@ class TossRestClient:
                 # TossConflictError로 구별 — cancel_order에서 명시적으로 catch해 재조회 처리
                 raise TossConflictError(f"Toss API 409 충돌 (code={err_code}): {body}")
 
-            resp.raise_for_status()
+            try:
+                resp.raise_for_status()
+            except httpx.HTTPStatusError as exc:
+                # 거절 사유(호가 단위, 고액 주문 확인 등)는 본문에만 있어 메시지에 덧붙인다.
+                raise httpx.HTTPStatusError(
+                    f"{exc} — {exc.response.text[:300]}", request=exc.request, response=exc.response
+                ) from exc
 
             body = resp.json()
             if "error" in body:
@@ -975,12 +981,13 @@ class TossRestClient:
             try:
                 ts = datetime.fromisoformat(str(raw_ts).replace("Z", "+00:00"))
             except Exception:
+                # 현재 시각으로 대체하면 과거 봉이 당일 봉으로 둔갑해 매도 판단에 쓰인다.
                 logger.warning(
-                    "get_candles: 타임스탬프 파싱 실패 (raw=%r, symbol=%s) — 현재 시각으로 대체",
+                    "get_candles: 타임스탬프 파싱 실패 (raw=%r, symbol=%s) — 해당 봉 제외",
                     raw_ts,
                     symbol,
                 )
-                ts = datetime.now(UTC)
+                continue
             candles.append(
                 TossCandle(
                     timestamp=ts,

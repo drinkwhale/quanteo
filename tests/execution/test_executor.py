@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from unittest.mock import AsyncMock, MagicMock
 
+import httpx
 import pytest
 
 from core.config.settings import Market
@@ -136,13 +137,17 @@ class TestOrderExecutorSubmit:
         async with StateStore(":memory:") as store:
             executor, bus, rest = await _make_executor(store)
             order = _order()
-            rest.place_order = AsyncMock(side_effect=RuntimeError("오류"))
+            request = httpx.Request("POST", "https://broker.test")
+            error = httpx.HTTPStatusError(
+                "거절", request=request, response=httpx.Response(422, request=request)
+            )
+            rest.place_order = AsyncMock(side_effect=error)
 
             received = []
             bus.subscribe(EventType.ORDER_REJECTED, lambda e: received.append(e))
             await bus.start()
 
-            with pytest.raises(RuntimeError):
+            with pytest.raises(httpx.HTTPStatusError):
                 await executor.submit(order)
 
             await asyncio.sleep(0.05)

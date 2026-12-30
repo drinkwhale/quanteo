@@ -199,7 +199,7 @@ quanteo/
 # Python 코어
 uv sync
 uv run python -m core.app                              # vps(모의투자), Control API만
-uv run python -m core.app --with-trading               # 시장데이터·전략·주문 포함
+uv run python -m core.app --with-trading --i-understand-real-money  # 보유 종목 자동 매도(실주문) 포함
 uv run python -m core.app --with-info                  # 정보 수집·알람 서브시스템 포함
 uv run python -m core.app --env prod --i-understand-real-money  # 실전 (이중 확인 필수)
 uv run pytest                                          # 테스트 (393 cases)

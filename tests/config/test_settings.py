@@ -227,3 +227,25 @@ class TestScreenerSettings:
         assert settings.screener.dart_api_key == "info-dart-key"
         assert settings.screener.anthropic_api_key == "info-anthropic-key"
         assert settings.screener.telegram_chat_id == "-100"
+
+
+@pytest.mark.parametrize(
+    "section,expected",
+    [
+        ({}, []),
+        ({"trading": None}, []),
+        ({"trading": {"auto_sell_symbols": ["005930"]}}, ["005930"]),
+        ({"trading": {"auto_sell_symbols": "all"}}, "all"),
+    ],
+)
+def test_auto_sell_symbols_loaded_from_yaml(tmp_path: Path, section: dict, expected) -> None:
+    config_path = tmp_path / "quanteo.yaml"
+    _write_yaml(config_path, {**TOSS_CONFIG, **section})
+    assert load_settings(config_path=config_path).trading.auto_sell_symbols == expected
+
+
+def test_misspelled_trading_key_is_rejected(tmp_path: Path) -> None:
+    config_path = tmp_path / "quanteo.yaml"
+    _write_yaml(config_path, {**TOSS_CONFIG, "trading": {"auto_sell_symbol": ["005930"]}})
+    with pytest.raises(ValueError, match="auto_sell_symbol"):
+        load_settings(config_path=config_path)

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, SecretStr
+from pydantic import BaseModel, ConfigDict, SecretStr
 
 
 class Market(StrEnum):
@@ -94,6 +94,9 @@ class TradingSettings(BaseModel):
     auto_sell_symbols: 자동 매도를 허용할 종목 코드 목록. "all"이면 보유 종목 전체,
     비어 있으면 자동 매도를 하지 않는다.
     """
+
+    # 키 이름을 잘못 적으면 조용히 꺼진 채로 돌지 않고 시작할 때 실패한다.
+    model_config = ConfigDict(extra="forbid")
 
     auto_sell_symbols: list[str] | Literal["all"] = []
 
