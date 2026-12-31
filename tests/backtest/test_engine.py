@@ -330,3 +330,17 @@ def test_sell_ratio_resolved_from_position(ratio: float, expected: int):
 
     result = BacktestEngine(_RatioSell(), MagicMock()).run("000660", _make_candles([100.0] * 6))
     assert [t.qty for t in result.trades] == [10, expected]
+
+
+def test_warmup_receives_only_history_before_start():
+    """전략 준비에 백테스트 구간의 봉이 들어가면 미래참조가 된다."""
+    strategy = MagicMock()
+    strategy.on_tick.return_value = None
+    candles = _make_candles([100.0] * 6)
+    engine = BacktestEngine(strategy, MagicMock())
+
+    engine.run("000660", candles)
+    strategy.warmup.assert_called_with([])
+
+    engine.run("000660", candles[2:], history=candles[:2])
+    strategy.warmup.assert_called_with(candles[:2])

@@ -416,9 +416,7 @@ function BacktestPanel() {
         controller.signal,
       );
 
-      if (res.status === "failed") {
-        setError("백테스트가 실패했습니다. 종목코드와 기간을 확인해 주세요.");
-      } else if (res.metrics) {
+      if (res.metrics) {
         setResult(res.metrics);
       }
     } catch (e: unknown) {
@@ -454,7 +452,7 @@ function BacktestPanel() {
         },
         {
           label: "손익비",
-          value: result.profit_loss_ratio.toFixed(2),
+          value: result.profit_loss_ratio?.toFixed(2) ?? "—",
           cls: "text-ink",
         },
         {
@@ -556,8 +554,9 @@ function BacktestPanel() {
         !error &&
         !running && (
           <p className="border-t border-line px-4 py-4 text-xs leading-relaxed text-muted">
-            현재 전략을 과거 구간에 돌려 수익률·낙폭·승률을 확인합니다. 실계좌
-            주문은 나가지 않습니다.
+            이동평균 교차 전략(5일·20일)을 과거 일봉에 돌려 수익률·낙폭·승률을
+            확인합니다. 신호마다 전액 매수·전량 매도하며, 실제 자동 매도 규칙과는
+            다릅니다. 실계좌 주문은 나가지 않습니다.
           </p>
         )
       )}

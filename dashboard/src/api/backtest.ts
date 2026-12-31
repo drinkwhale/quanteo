@@ -37,7 +37,8 @@ export interface BacktestStatusResponse {
 
 export interface BacktestMetrics {
   win_rate: number;
-  profit_loss_ratio: number;
+  /** 손실 거래가 없으면 계산할 수 없어 null */
+  profit_loss_ratio: number | null;
   mdd: number;
   sharpe_ratio: number;
   total_trades: number;
@@ -81,7 +82,10 @@ export async function pollUntilDone(
 
     const s = await backtestApi.status(runId);
     onStatus(s);
-    if (s.status === "completed" || s.status === "failed") {
+    if (s.status === "failed") {
+      throw new Error(s.error_msg ?? "백테스트가 실패했습니다.");
+    }
+    if (s.status === "completed") {
       return backtestApi.results(runId);
     }
 

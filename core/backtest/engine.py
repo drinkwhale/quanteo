@@ -168,12 +168,14 @@ class BacktestEngine:
         self,
         symbol: str,
         candles: list[Candle],
+        history: list[Candle] | None = None,
     ) -> BacktestResult:
         """백테스트 실행.
 
         Args:
             symbol: 종목 코드.
             candles: 일봉 캔들 목록 (오래된 순).
+            history: candles보다 앞선 봉. 전략 준비(warmup)에만 쓴다.
 
         Returns:
             BacktestResult.
@@ -188,8 +190,8 @@ class BacktestEngine:
         cash = self._initial_capital
         position = _Position(symbol=symbol)
 
-        # 전략 웜업 (첫 봉 이전까지 히스토리 제공)
-        self._strategy.warmup(candles[:-1])
+        # candles를 넘기면 전략이 미래 가격을 미리 알게 된다
+        self._strategy.warmup(history or [])
 
         pending_signal: Signal | None = None
         pending_signal_ts: datetime | None = None
