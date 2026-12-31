@@ -15,8 +15,8 @@ from core.api.models import CandleItem, CandleList
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-# 심볼 형식 검증: 영문+숫자+하이픈, 1-20자
-SYMBOL_PATTERN = re.compile(r"^[A-Za-z0-9\-]{1,20}$")
+# 심볼 형식 검증: 영문+숫자+점+하이픈, 1-20자 (BRK.B 등 클래스주)
+SYMBOL_PATTERN = re.compile(r"^[A-Za-z0-9.\-]{1,20}$")
 
 
 def _validate_symbol(symbol: str) -> str:
@@ -36,7 +36,7 @@ def _validate_symbol(symbol: str) -> str:
         raise ValueError("심볼은 비어있을 수 없습니다.")
     if not SYMBOL_PATTERN.match(symbol):
         raise ValueError(
-            f"심볼 형식이 유효하지 않습니다 (영문·숫자·하이픈만, 1-20자): {symbol!r}"
+            f"심볼 형식이 유효하지 않습니다 (영문·숫자·점·하이픈만, 1-20자): {symbol!r}"
         )
     return symbol
 
@@ -98,7 +98,7 @@ async def get_candles(
     현재 지원하는 interval은 1분봉(1m)과 일봉(1d)이다.
 
     입력값 검증:
-    - symbol: 영문·숫자·하이픈만, 1-20자
+    - symbol: 영문·숫자·점·하이픈만, 1-20자
     - interval: 1m 또는 1d (FastAPI 자동 검증)
     - count: 1-200 (FastAPI 자동 검증)
     - before: ISO 8601 형식 (수동 검증)

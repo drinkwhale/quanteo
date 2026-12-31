@@ -89,7 +89,7 @@ class BacktestRunResponse(BaseModel):
     run_id: str
     status: str
     symbol: str  # 실제로 조회한 종목코드
-    name: str | None = None  # 코드로 바로 조회하면 null
+    name: str | None = None  # 이름을 확인하지 않고 코드로 조회했으면 null
 
 
 class BacktestStatusResponse(BaseModel):

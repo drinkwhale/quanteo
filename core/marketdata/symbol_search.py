@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 _SEARCH_URL = "https://ac.stock.naver.com/ac"
 _KR_CODE = re.compile(r"[0-9][0-9A-Z]{5}")
-_TICKER = re.compile(r"[A-Z0-9\-]{1,20}")
+_TICKER = re.compile(r"[A-Z0-9.\-]{1,20}")
 
 
 async def _search(query: str) -> list[tuple[str, str]]:
@@ -23,23 +23,27 @@ async def _search(query: str) -> list[tuple[str, str]]:
         res = await client.get(_SEARCH_URL, params={"q": query, "target": "stock"})
         res.raise_for_status()
         return [
-            (i["code"], i["name"]) for i in res.json()["items"] if i["nationCode"] in ("KOR", "USA")
+            # 네이버는 클래스주를 "BRK B"로, Toss는 "BRK.B"로 적는다
+            (i["code"].replace(" ", "."), i["name"])
+            for i in res.json()["items"]
+            if i["nationCode"] in ("KOR", "USA")
         ]
 
 
 def _key(text: str) -> str:
-    return "".join(text.split()).upper()
+    return "".join(text.replace(".", " ").split()).upper()
 
 
 async def resolve_symbol(text: str) -> tuple[str, str | None]:
     """종목명 또는 종목코드를 (코드, 이름)으로 바꾼다. 이름을 모르면 None.
 
     Raises:
-        ValueError: 종목을 찾지 못했거나 여러 종목에 해당할 때 (메시지를 그대로 보여줄 수 있다).
+        ValueError: 입력이 비었거나, 검색에 실패했거나, 종목을 하나로 정하지 못했을 때 (메시지를 그대로 보여줄 수 있다).
     """
     key = _key(text)
     if not key:
         raise ValueError("종목명 또는 종목코드를 입력해 주세요.")
+    ticker = ".".join(text.split()).upper()
     if _KR_CODE.fullmatch(key):
         return key, None
 
@@ -47,15 +51,15 @@ async def resolve_symbol(text: str) -> tuple[str, str | None]:
         found = await _search(text.strip())
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
         logger.warning("종목 검색 실패: %r", e)
-        if _TICKER.fullmatch(key):
-            return key, None
+        if _TICKER.fullmatch(ticker):
+            return ticker, None  # 비공식 검색이 막혀도 티커 입력은 계속 동작해야 한다
         raise ValueError("종목명 검색에 실패했습니다. 종목코드로 입력해 주세요.") from e
 
     matches = [(code, name) for code, name in found if key in (_key(code), _key(name))]
     if len(matches) == 1:
         return matches[0]
-    if not matches and _TICKER.fullmatch(key):
-        return key, None  # 검색에 없는 티커는 그대로 조회해 본다
+    if not found and _TICKER.fullmatch(ticker):
+        return ticker, None  # 검색에 없는 티커는 그대로 조회해 본다
 
     candidates = ", ".join(f"{name}({code})" for code, name in (matches or found)[:5])
     if not candidates:

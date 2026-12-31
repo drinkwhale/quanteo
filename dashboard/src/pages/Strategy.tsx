@@ -407,7 +407,11 @@ function BacktestPanel() {
         end_date: endDate || undefined,
       });
 
-      setStock(name ? `${name}(${code})` : code);
+      // 검색이 막히면 GS(지주)가 골드만삭스로 조회될 수 있어, 확인되지 않은 티커임을 알린다
+      const unnamed = /^\d/.test(code)
+        ? code
+        : `${code} (미국 티커로 조회, 종목명 미확인)`;
+      setStock(name ? `${name}(${code})` : unnamed);
 
       const res = await pollUntilDone(
         run_id,

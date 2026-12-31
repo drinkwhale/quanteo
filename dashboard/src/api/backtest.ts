@@ -38,6 +38,7 @@ export interface BacktestRunResponse {
   status: string;
   /** 실제로 조회한 종목코드 */
   symbol: string;
+  /** 이름을 확인하지 않고 코드로 조회했으면 null */
   name: string | null;
 }
 
