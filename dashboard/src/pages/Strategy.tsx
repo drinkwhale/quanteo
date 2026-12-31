@@ -12,7 +12,7 @@
 import { Check, Minus } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import {
-  type BacktestMetrics,
+  type BacktestResultResponse,
   type BacktestStatusResponse,
   backtestApi,
   pollUntilDone,
@@ -377,7 +377,7 @@ function BacktestPanel() {
   const [endDate, setEndDate] = useState("2024-12-31");
   const [running, setRunning] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [result, setResult] = useState<BacktestMetrics | null>(null);
+  const [result, setResult] = useState<BacktestResultResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const fieldId = useId();
@@ -417,7 +417,7 @@ function BacktestPanel() {
       );
 
       if (res.metrics) {
-        setResult(res.metrics);
+        setResult(res);
       }
     } catch (e: unknown) {
       if (e instanceof Error && e.message.includes("취소")) return;
@@ -427,37 +427,38 @@ function BacktestPanel() {
     }
   }
 
-  const metrics: { label: string; value: string; cls: string }[] = result
+  const m = result?.metrics;
+  const metrics: { label: string; value: string; cls: string }[] = m
     ? [
         {
           label: "연환산 수익률",
-          value: `${result.annualized_return >= 0 ? "+" : ""}${(result.annualized_return * 100).toFixed(1)}%`,
-          cls: trendClass(result.annualized_return),
+          value: `${m.annualized_return >= 0 ? "+" : ""}${(m.annualized_return * 100).toFixed(1)}%`,
+          cls: trendClass(m.annualized_return),
         },
         {
           label: "최대 낙폭 (MDD)",
-          value: `-${Math.abs(result.mdd * 100).toFixed(1)}%`,
+          value: `-${Math.abs(m.mdd * 100).toFixed(1)}%`,
           // MDD는 정의상 항상 손실이라 부호와 무관하게 고정 의미(손실=down)다
           cls: "text-down",
         },
         {
           label: "샤프 지수",
-          value: result.sharpe_ratio.toFixed(2),
+          value: m.sharpe_ratio.toFixed(2),
           cls: "text-ink",
         },
         {
           label: "승률",
-          value: `${(result.win_rate * 100).toFixed(1)}%`,
+          value: m.win_rate === null ? "—" : `${(m.win_rate * 100).toFixed(1)}%`,
           cls: "text-ink",
         },
         {
           label: "손익비",
-          value: result.profit_loss_ratio?.toFixed(2) ?? "—",
+          value: m.profit_loss_ratio?.toFixed(2) ?? "—",
           cls: "text-ink",
         },
         {
           label: "총 거래",
-          value: `${result.total_trades}회`,
+          value: `${m.total_trades}회`,
           cls: "text-ink",
         },
       ]
@@ -533,6 +534,13 @@ function BacktestPanel() {
 
       {error && <p className="state-err border-t">{error}</p>}
 
+      {result && (
+        <p className="border-t border-line px-4 py-2 text-xs text-muted">
+          실제 계산 기간 {result.start_date} ~ {result.end_date}
+          {result.open_position &&
+            " · 미청산 보유분은 승률·손익비에서 제외"}
+        </p>
+      )}
       {result ? (
         <dl className="num grid grid-cols-2 border-t border-line">
           {metrics.map(({ label, value, cls }, i) => (

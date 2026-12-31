@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { backtestApi, pollUntilDone } from "../api/backtest";
 import type { BotStatus } from "../api/types";
 import { StrategyPage } from "./Strategy";
 
@@ -45,5 +46,41 @@ describe("StrategyPage 운용 상태", () => {
     expect(screen.getByText("마지막 확인 값")).toBeInTheDocument();
     expect(screen.queryByText("현재 단계")).toBeNull();
     expect(document.querySelectorAll('[aria-current="step"]')).toHaveLength(0);
+  });
+});
+
+describe("StrategyPage 백테스트", () => {
+  it("계산할 수 없는 지표는 —로, 실제 기간과 미청산 보유는 안내로 표시한다", async () => {
+    vi.mocked(backtestApi.run).mockResolvedValue({
+      run_id: "r",
+      status: "running",
+    });
+    vi.mocked(pollUntilDone).mockResolvedValue({
+      run_id: "r",
+      status: "completed",
+      metrics: {
+        win_rate: null,
+        profit_loss_ratio: null,
+        mdd: 0.1,
+        sharpe_ratio: 1,
+        total_trades: 1,
+        annualized_return: 0.2,
+      },
+      trades_count: 1,
+      equity_curve: [],
+      unfilled_signals_count: 0,
+      start_date: "2024-11-01",
+      end_date: "2024-12-30",
+      open_position: true,
+    });
+    renderPage(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "백테스트 실행" }));
+
+    expect(await screen.findByText(/2024-11-01 ~ 2024-12-30/)).toHaveTextContent(
+      "미청산",
+    );
+    expect(screen.getByText("승률").nextSibling).toHaveTextContent("—");
+    expect(screen.getByText("손익비").nextSibling).toHaveTextContent("—");
   });
 });

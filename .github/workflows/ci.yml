@@ -24,6 +24,25 @@ jobs:
       - name: Run tests
         run: uv run pytest
 
+  dashboard-tests:
+    name: Dashboard test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run tests
+        run: npm test
+
   public-deploy:
     name: Public deploy config
     runs-on: ubuntu-latest

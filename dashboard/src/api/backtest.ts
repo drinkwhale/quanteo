@@ -36,7 +36,8 @@ export interface BacktestStatusResponse {
 }
 
 export interface BacktestMetrics {
-  win_rate: number;
+  /** 청산된 거래가 없으면 null */
+  win_rate: number | null;
   /** 손실 거래가 없으면 계산할 수 없어 null */
   profit_loss_ratio: number | null;
   mdd: number;
@@ -52,6 +53,10 @@ export interface BacktestResultResponse {
   trades_count: number;
   equity_curve: number[];
   unfilled_signals_count: number;
+  /** 실제로 계산에 쓴 기간 — 요청한 기간보다 짧을 수 있다 */
+  start_date: string | null;
+  end_date: string | null;
+  open_position: boolean;
 }
 
 export const backtestApi = {

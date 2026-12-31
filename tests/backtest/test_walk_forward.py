@@ -43,7 +43,7 @@ def _make_mock_engine(sharpe_sequence: list[float] | None = None):
     engine = MagicMock()
     call_count = [0]
 
-    def fake_run(symbol, candles):
+    def fake_run(symbol, candles, history=None):
         result = BacktestResult(initial_capital=10_000_000.0)
         # 에쿼티 커브를 인위적으로 설정해 샤프지수 제어
         n = len(candles)
@@ -179,3 +179,12 @@ def test_overfit_ratio_calculated():
     total_folds = len(result.folds)
     if total_folds > 0:
         assert result.overfit_ratio == result.n_overfit / total_folds
+
+
+def test_out_sample_uses_in_sample_as_history():
+    """아웃샘플은 바로 앞 인샘플 봉으로 지표를 준비한다."""
+    engine = _make_mock_engine()
+    candles = _make_candles(84)
+    WalkForwardValidator(engine, in_sample_months=3, out_sample_months=1).validate("000660", candles)
+
+    assert engine.run.call_args_list[1].kwargs["history"] == candles[:63]

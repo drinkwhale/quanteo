@@ -21,6 +21,7 @@ from core.api.routes.candles import _validate_symbol
 from core.backtest.engine import BacktestEngine
 from core.backtest.metrics import calculate_metrics
 from core.backtest.toss_data_source import TossBacktestDataSource
+from core.strategy.base import SignalSide
 from core.strategy.plugins.ma_cross import MACrossStrategy
 
 logger = logging.getLogger(__name__)
@@ -103,6 +104,9 @@ class BacktestResultResponse(BaseModel):
     trades_count: int = 0
     equity_curve: list[float] = []
     unfilled_signals_count: int = 0
+    start_date: str | None = None  # 실제로 계산에 쓴 첫 봉·마지막 봉 날짜
+    end_date: str | None = None
+    open_position: bool = False
 
 
 # ============================================================================
@@ -156,14 +160,24 @@ async def run_backtest(
     return BacktestRunResponse(run_id=run_id, status="running")
 
 
+def _unconfirmed_from(now: datetime) -> datetime:
+    """아직 확정되지 않은 봉이 시작되는 날의 KST 자정.
+
+    미국 정규장은 다음 날 06시(KST)까지 열리므로 07시 전에는 전날 봉도 미확정으로 본다.
+    """
+    return datetime.combine((now.astimezone(_KST) - timedelta(hours=7)).date(), time(), tzinfo=_KST)
+
+
 async def _simulate(
     broker: TossRestClient, req: BacktestRunRequest, strategy: MACrossStrategy
 ) -> dict[str, Any]:
     """일봉을 받아 이동평균 교차 전략을 돌리고 결과를 JSON으로 저장할 수 있는 형태로 반환한다."""
     start = datetime.combine(req.start_date, time(), tzinfo=_KST)
-    # 종료일을 포함하되, 아직 확정되지 않은 당일 봉은 뺀다
-    today = datetime.combine(datetime.now(_KST), time(), tzinfo=_KST)
-    end = min(datetime.combine(req.end_date, time(), tzinfo=_KST) + timedelta(days=1), today)
+    # 종료일을 포함하되, 아직 확정되지 않은 봉은 뺀다
+    end = min(
+        datetime.combine(req.end_date, time(), tzinfo=_KST) + timedelta(days=1),
+        _unconfirmed_from(datetime.now(_KST)),
+    )
     # 시작일부터 지표가 나오도록 이전 거래일을 더 받는다 (주말·연휴를 고려해 2배 + 15일)
     lookback = timedelta(days=req.strategy_params.slow_period * 2 + 15)
 
@@ -179,10 +193,14 @@ async def _simulate(
         source.close()
 
     # 거래정지일은 시가가 0원으로 올 수 있어 체결 가격으로 쓸 수 없다
-    candles = [c for c in candles if c.open > 0]
-    history = [c for c in candles if c.timestamp < start]
-    period = [c for c in candles if c.timestamp >= start]
-    if len(period) < 2:
+    tradable = [c for c in candles if c.open > 0]
+    if len(tradable) < len(candles):
+        logger.warning(
+            "시가 0원 봉 제외: symbol=%s %d/%d개", req.symbol, len(candles) - len(tradable), len(candles)
+        )
+    history = [c for c in tradable if c.timestamp < start]
+    period = [c for c in tradable if c.timestamp >= start]
+    if len(period) < 2 or len(tradable) <= req.strategy_params.slow_period:
         raise BacktestError("해당 기간의 일봉이 부족합니다. 종목코드와 기간을 확인해 주세요.")
 
     result = BacktestEngine(strategy, source, initial_capital=_INITIAL_CAPITAL).run(
@@ -191,8 +209,14 @@ async def _simulate(
     metrics = asdict(calculate_metrics(result))
     if not math.isfinite(metrics["profit_loss_ratio"]):
         metrics["profit_loss_ratio"] = None  # 손실 거래 없음 — JSON은 무한대를 담지 못한다
+    if not any(t.side == SignalSide.SELL for t in result.trades):
+        metrics["win_rate"] = None  # 청산된 거래가 없어 승패를 알 수 없다
     return {
         "metrics": metrics,
+        "start_date": period[0].timestamp.astimezone(_KST).date().isoformat(),
+        "end_date": period[-1].timestamp.astimezone(_KST).date().isoformat(),
+        # 전액 매수·전량 매도라 마지막 체결이 매수면 보유 중이다
+        "open_position": bool(result.trades) and result.trades[-1].side == SignalSide.BUY,
         "trades_count": len(result.trades),
         "equity_curve": result.equity_curve,
         "unfilled_signals_count": len(result.unfilled_signals),
@@ -287,4 +311,7 @@ async def get_backtest_results(run_id: str) -> BacktestResultResponse:
         trades_count=data.get("trades_count", 0),
         equity_curve=data.get("equity_curve", []),
         unfilled_signals_count=data.get("unfilled_signals_count", 0),
+        start_date=data.get("start_date"),
+        end_date=data.get("end_date"),
+        open_position=data.get("open_position", False),
     )

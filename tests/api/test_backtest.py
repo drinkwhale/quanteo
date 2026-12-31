@@ -24,10 +24,10 @@ _FIRST_DAY = datetime(2023, 6, 1, tzinfo=_KST)
 class _FakeBroker:
     """Toss 캔들 API처럼 before 시각의 봉까지 포함해 최대 count개 돌려준다."""
 
-    def __init__(self, prices: list[float]) -> None:
+    def __init__(self, prices: list[float], first_day: datetime = _FIRST_DAY) -> None:
         self.candles = [
             TossCandle(
-                timestamp=_FIRST_DAY + timedelta(days=i),
+                timestamp=first_day + timedelta(days=i),
                 open_price=Decimal(str(p)),
                 high_price=Decimal(str(p)),
                 low_price=Decimal(str(p)),
@@ -264,3 +264,63 @@ def test_invalid_request_rejected(client, overrides, code):
 def test_run_without_broker_returns_503(client, container):
     container.broker = None
     assert client.post("/backtest/run", json=_YEAR).status_code == 503
+
+
+@pytest.mark.parametrize(
+    ("now", "unconfirmed_day"),
+    [
+        # 미국 7월 1일 봉은 KST 7월 1일 13시로 찍히고 2일 새벽에 확정된다
+        (datetime(2026, 7, 2, 2, 0, tzinfo=_KST), datetime(2026, 7, 1, tzinfo=_KST)),
+        (datetime(2026, 7, 2, 10, 0, tzinfo=_KST), datetime(2026, 7, 2, tzinfo=_KST)),
+    ],
+)
+def test_unconfirmed_day_covers_us_session(now, unconfirmed_day):
+    from core.api.routes.backtest import _unconfirmed_from
+
+    assert _unconfirmed_from(now) == unconfirmed_day
+
+
+def test_default_range_is_one_year_and_excludes_unconfirmed(client, container):
+    from core.api.routes.backtest import _unconfirmed_from
+
+    now = datetime.now(_KST)
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    container.broker = _FakeBroker(_WAVE, first_day=today - timedelta(days=len(_WAVE) - 1))
+    body = client.get(
+        f"/backtest/results/{client.post('/backtest/run', json={'symbol': '005930'}).json()['run_id']}"
+    ).json()
+
+    assert body["start_date"] == (today - timedelta(days=365)).date().isoformat()
+    assert body["end_date"] == (_unconfirmed_from(now) - timedelta(days=1)).date().isoformat()
+
+
+def test_result_reports_actual_period(client, container):
+    """상장일이 시작일보다 늦으면 실제로 계산한 기간을 알려야 한다."""
+    container.broker = _FakeBroker(_WAVE[:100], first_day=datetime(2024, 11, 1, tzinfo=_KST))
+    body = client.get(f"/backtest/results/{_run(client)}").json()
+    assert (body["start_date"], body["end_date"]) == ("2024-11-01", "2024-12-31")
+
+
+def test_too_few_candles_for_moving_average_fails(client, container):
+    """이동평균을 계산할 수 없는 기간을 '거래 0회'로 보여주면 안 된다."""
+    container.broker = _FakeBroker(_WAVE[:20], first_day=datetime(2024, 11, 1, tzinfo=_KST))
+    assert client.get(f"/backtest/status/{_run(client)}").json()["status"] == "failed"
+
+
+def test_open_position_is_not_shown_as_zero_win_rate(client, container):
+    container.broker = _FakeBroker([10_000 - i for i in range(230)] + [10_000 + 50 * i for i in range(470)])
+    body = client.get(f"/backtest/results/{_run(client)}").json()
+    assert body["metrics"]["win_rate"] is None
+    assert body["open_position"] is True
+
+
+def test_unexpected_error_hides_detail(client, monkeypatch):
+    import core.api.routes.backtest as bt_module
+
+    def boom(result):
+        raise RuntimeError("secret-detail")
+
+    monkeypatch.setattr(bt_module, "calculate_metrics", boom)
+    status = client.get(f"/backtest/status/{_run(client)}").json()
+    assert status["status"] == "failed"
+    assert status["error_msg"] == "백테스트 실행 중 오류가 발생했습니다."
