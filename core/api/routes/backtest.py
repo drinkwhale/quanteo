@@ -21,6 +21,7 @@ from core.api.routes.candles import _validate_symbol
 from core.backtest.engine import BacktestEngine
 from core.backtest.metrics import calculate_metrics
 from core.backtest.toss_data_source import TossBacktestDataSource
+from core.marketdata.symbol_search import resolve_symbol
 from core.strategy.base import SignalSide
 from core.strategy.plugins.ma_cross import MACrossStrategy
 
@@ -78,7 +79,7 @@ class MACrossParams(BaseModel):
 
 
 class BacktestRunRequest(BaseModel):
-    symbol: str
+    symbol: str = Field(max_length=50)  # 종목코드 또는 종목명
     start_date: date | None = None  # 생략 시 종료일 1년 전
     end_date: date | None = None  # 생략 시 오늘
     strategy_params: MACrossParams = MACrossParams()
@@ -87,6 +88,8 @@ class BacktestRunRequest(BaseModel):
 class BacktestRunResponse(BaseModel):
     run_id: str
     status: str
+    symbol: str  # 실제로 조회한 종목코드
+    name: str | None = None  # 이름을 확인하지 않고 코드로 조회했으면 null
 
 
 class BacktestStatusResponse(BaseModel):
@@ -132,7 +135,8 @@ async def run_backtest(
     if req.start_date >= req.end_date:
         raise HTTPException(status_code=400, detail="시작일은 종료일보다 빨라야 합니다.")
     try:
-        req.symbol = _validate_symbol(req.symbol)
+        symbol, name = await resolve_symbol(req.symbol)
+        req.symbol = _validate_symbol(symbol)
         strategy = MACrossStrategy(
             req.symbol,
             fast_period=req.strategy_params.fast_period,
@@ -157,7 +161,7 @@ async def run_backtest(
 
     background_tasks.add_task(_run_backtest_task, run_id, container.broker, req, strategy)
 
-    return BacktestRunResponse(run_id=run_id, status="running")
+    return BacktestRunResponse(run_id=run_id, status="running", symbol=req.symbol, name=name)
 
 
 def _unconfirmed_from(now: datetime) -> datetime:

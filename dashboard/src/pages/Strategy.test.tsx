@@ -50,10 +50,44 @@ describe("StrategyPage 운용 상태", () => {
 });
 
 describe("StrategyPage 백테스트", () => {
+  it("이름을 확인하지 못한 티커는 그 사실을 표시한다", async () => {
+    vi.mocked(backtestApi.run).mockResolvedValue({
+      run_id: "r",
+      status: "running",
+      symbol: "GS",
+      name: null,
+    });
+    vi.mocked(pollUntilDone).mockResolvedValue({
+      run_id: "r",
+      status: "completed",
+      metrics: {
+        win_rate: null,
+        profit_loss_ratio: null,
+        mdd: 0,
+        sharpe_ratio: 0,
+        total_trades: 0,
+        annualized_return: 0,
+      },
+      trades_count: 0,
+      equity_curve: [],
+      unfilled_signals_count: 0,
+      start_date: "2024-01-01",
+      end_date: "2024-12-31",
+      open_position: false,
+    });
+    renderPage(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "백테스트 실행" }));
+
+    expect(await screen.findByText(/GS \(미국 티커로 조회/)).toBeInTheDocument();
+  });
+
   it("계산할 수 없는 지표는 —로, 실제 기간과 미청산 보유는 안내로 표시한다", async () => {
     vi.mocked(backtestApi.run).mockResolvedValue({
       run_id: "r",
       status: "running",
+      symbol: "005930",
+      name: "삼성전자",
     });
     vi.mocked(pollUntilDone).mockResolvedValue({
       run_id: "r",
@@ -75,11 +109,18 @@ describe("StrategyPage 백테스트", () => {
     });
     renderPage(false);
 
+    fireEvent.change(screen.getByLabelText("종목명 또는 종목코드"), {
+      target: { value: "삼성전자 " },
+    });
     fireEvent.click(screen.getByRole("button", { name: "백테스트 실행" }));
 
     expect(await screen.findByText(/2024-11-01 ~ 2024-12-30/)).toHaveTextContent(
       "미청산",
     );
+    expect(backtestApi.run).toHaveBeenCalledWith(
+      expect.objectContaining({ symbol: "삼성전자" }),
+    );
+    expect(screen.getByText(/삼성전자\(005930\)/)).toBeInTheDocument();
     expect(screen.getByText("승률").nextSibling).toHaveTextContent("—");
     expect(screen.getByText("손익비").nextSibling).toHaveTextContent("—");
   });

@@ -64,6 +64,11 @@ def client(container, tmp_path, monkeypatch):
     # 테스트용 DB 경로 격리
     import core.api.routes.backtest as bt_module
     monkeypatch.setattr(bt_module, "_DB_PATH", tmp_path / "backtest_runs.db")
+
+    async def fake_search(query):
+        return [("005930", "삼성전자"), ("005935", "삼성전자우")] if query.startswith("삼성") else []
+
+    monkeypatch.setattr("core.marketdata.symbol_search._search", fake_search)
     return TestClient(create_app(container))
 
 
@@ -79,6 +84,20 @@ def test_run_returns_202_with_run_id(client):
     body = res.json()
     assert "run_id" in body
     assert body["status"] == "running"
+
+
+def test_run_accepts_stock_name(client):
+    body = client.post("/backtest/run", json=_YEAR | {"symbol": "삼성전자"}).json()
+
+    assert (body["symbol"], body["name"]) == ("005930", "삼성전자")
+    assert client.get(f"/backtest/status/{body['run_id']}").json()["status"] == "completed"
+
+
+def test_run_partial_name_returns_candidates(client):
+    res = client.post("/backtest/run", json=_YEAR | {"symbol": "삼성"})
+
+    assert res.status_code == 400
+    assert "삼성전자(005930)" in res.json()["detail"]
 
 
 def test_run_with_date_range(client):
