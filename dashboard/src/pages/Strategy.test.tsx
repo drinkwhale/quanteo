@@ -54,6 +54,8 @@ describe("StrategyPage 백테스트", () => {
     vi.mocked(backtestApi.run).mockResolvedValue({
       run_id: "r",
       status: "running",
+      symbol: "005930",
+      name: "삼성전자",
     });
     vi.mocked(pollUntilDone).mockResolvedValue({
       run_id: "r",
@@ -75,11 +77,18 @@ describe("StrategyPage 백테스트", () => {
     });
     renderPage(false);
 
+    fireEvent.change(screen.getByLabelText("종목명 또는 종목코드"), {
+      target: { value: "삼성전자 " },
+    });
     fireEvent.click(screen.getByRole("button", { name: "백테스트 실행" }));
 
     expect(await screen.findByText(/2024-11-01 ~ 2024-12-30/)).toHaveTextContent(
       "미청산",
     );
+    expect(backtestApi.run).toHaveBeenCalledWith(
+      expect.objectContaining({ symbol: "삼성전자" }),
+    );
+    expect(screen.getByText(/삼성전자\(005930\)/)).toBeInTheDocument();
     expect(screen.getByText("승률").nextSibling).toHaveTextContent("—");
     expect(screen.getByText("손익비").nextSibling).toHaveTextContent("—");
   });

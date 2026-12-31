@@ -10,12 +10,23 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`${res.status} ${res.statusText}: ${text}`);
+    let detail: unknown;
+    try {
+      detail = JSON.parse(text).detail;
+    } catch {
+      // JSON이 아니면 아래에서 원문을 보여준다
+    }
+    throw new Error(
+      typeof detail === "string"
+        ? detail
+        : `${res.status} ${res.statusText}: ${text}`,
+    );
   }
   return res.json() as Promise<T>;
 }
 
 export interface BacktestRunRequest {
+  /** 종목코드 또는 종목명 */
   symbol: string;
   start_date?: string;
   end_date?: string;
@@ -25,6 +36,9 @@ export interface BacktestRunRequest {
 export interface BacktestRunResponse {
   run_id: string;
   status: string;
+  /** 실제로 조회한 종목코드 */
+  symbol: string;
+  name: string | null;
 }
 
 export interface BacktestStatusResponse {

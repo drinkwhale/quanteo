@@ -378,6 +378,7 @@ function BacktestPanel() {
   const [running, setRunning] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [result, setResult] = useState<BacktestResultResponse | null>(null);
+  const [stock, setStock] = useState("");
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const fieldId = useId();
@@ -400,11 +401,13 @@ function BacktestPanel() {
     setError(null);
 
     try {
-      const { run_id } = await backtestApi.run({
-        symbol,
+      const { run_id, symbol: code, name } = await backtestApi.run({
+        symbol: symbol.trim(),
         start_date: startDate || undefined,
         end_date: endDate || undefined,
       });
+
+      setStock(name ? `${name}(${code})` : code);
 
       const res = await pollUntilDone(
         run_id,
@@ -478,16 +481,16 @@ function BacktestPanel() {
             htmlFor={`${fieldId}-symbol`}
             className="mb-1 block text-xs text-muted"
           >
-            종목코드
+            종목명 또는 종목코드
           </label>
           <input
             id={`${fieldId}-symbol`}
             type="text"
-            inputMode="numeric"
+            maxLength={50}
             value={symbol}
-            onChange={(e) => setSymbol(e.target.value.trim())}
-            className="field font-mono"
-            placeholder="005930"
+            onChange={(e) => setSymbol(e.target.value)}
+            className="field"
+            placeholder="삼성전자 또는 005930"
           />
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -525,7 +528,7 @@ function BacktestPanel() {
 
         <button
           type="submit"
-          disabled={running || !symbol}
+          disabled={running || !symbol.trim()}
           className="btn btn-primary w-full"
         >
           {running ? (statusMsg ?? "실행 중…") : "백테스트 실행"}
@@ -536,7 +539,7 @@ function BacktestPanel() {
 
       {result && (
         <p className="border-t border-line px-4 py-2 text-xs text-muted">
-          실제 계산 기간 {result.start_date} ~ {result.end_date}
+          {stock} · 실제 계산 기간 {result.start_date} ~ {result.end_date}
           {result.open_position &&
             " · 미청산 보유분은 승률·손익비에서 제외"}
         </p>
