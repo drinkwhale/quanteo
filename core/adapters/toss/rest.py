@@ -950,7 +950,7 @@ class TossRestClient:
             symbol: 종목 심볼.
             interval: 봉 단위 ("1m" 또는 "1d").
             count: 최대 반환 건수 (기본 100).
-            before: 이 시각 이전 데이터만 반환 (ISO 8601).
+            before: 이 시각의 봉까지 포함해 반환 (ISO 8601). 스펙은 미포함이라지만 실제 응답은 포함한다.
             adjusted: 수정주가 적용 여부 (기본 True).
 
         Returns:

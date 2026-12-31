@@ -527,6 +527,8 @@
   - `POST /backtest/run` — 요청: `{symbol, start_date, end_date, strategy_params}` → `run_id` 반환 (비동기 실행)
   - `GET /backtest/results/{run_id}` — 결과: `PerformanceMetrics` + 거래 내역 + 에쿼티 커브
   - `GET /backtest/status/{run_id}` — 실행 상태 (`running` / `completed` / `failed`)
+    - 전략은 이동평균 교차(`MACrossStrategy`) 고정. `strategy_params`: `fast_period`(기본 5)·`slow_period`(기본 20)
+    - 초기 자본 1,000만원으로 전액 매수·전량 매도. 비용은 국내 수수료·거래세율 적용. 확정되지 않은 당일 봉은 제외
   - SQLite `backtest_runs` 테이블에 결과 영속화
   - `tests/api/test_backtest.py`: 비동기 실행, 상태 조회, 결과 파싱 검증
 

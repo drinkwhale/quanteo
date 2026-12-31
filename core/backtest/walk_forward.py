@@ -140,7 +140,7 @@ class WalkForwardValidator:
             in_metrics = calculate_metrics(in_result)
 
             # 아웃샘플 백테스트
-            out_result = self._engine.run(symbol, out_candles)
+            out_result = self._engine.run(symbol, out_candles, history=in_candles)
             out_metrics = calculate_metrics(out_result)
 
             # 과최적화 감지: 아웃샘플 샤프가 인샘플 대비 30% 이상 저하

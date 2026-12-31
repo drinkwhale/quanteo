@@ -276,7 +276,9 @@ class TossBacktestDataSource:
             # API 과부하 방지
             await asyncio.sleep(0.1)
 
-        return sorted(all_candles, key=lambda c: c.timestamp)
+        # 스펙과 달리 Toss는 before 시각의 봉도 돌려줘 배치 경계의 봉이 겹친다
+        unique = {c.timestamp: c for c in all_candles}
+        return [unique[ts] for ts in sorted(unique)]
 
     def _convert_toss_candles(self, toss_candles: list, symbol: str, interval: str) -> list[Candle]:
         """TossCandle 리스트 → Candle 리스트."""
